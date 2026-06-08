@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "504057472831",
+    "project_id": "irasa-sales",
+    "storage_bucket": "irasa-sales.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:504057472831:android:868b38c714281c5fe1158a",
+        "android_client_info": {
+          "package_name": "com.example.irasasales_flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBejsFf6Ao229JPVaM23wDLjQvb9_L-sxM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
