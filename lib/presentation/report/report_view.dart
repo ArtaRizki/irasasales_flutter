@@ -73,7 +73,7 @@ class ReportView extends GetView<ReportController> {
 
             // Area dropdown (Requirement 12.4)
             Obx(() => DropdownButtonFormField<String>(
-                  value: controller.selectedDaerah.value.isEmpty
+                  initialValue: controller.selectedDaerah.value.isEmpty
                       ? null
                       : controller.selectedDaerah.value,
                   decoration: InputDecoration(
@@ -108,7 +108,7 @@ class ReportView extends GetView<ReportController> {
                 return const SizedBox.shrink();
               }
               return DropdownButtonFormField<String>(
-                value: controller.selectedCustomer.value.isEmpty
+                initialValue: controller.selectedCustomer.value.isEmpty
                     ? null
                     : controller.selectedCustomer.value,
                 decoration: InputDecoration(

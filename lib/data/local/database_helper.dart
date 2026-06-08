@@ -4,7 +4,7 @@ import 'package:path/path.dart';
 /// Central SQLite database helper mirroring SQLiteTable.java from the Java app.
 /// Uses sqflite for raw SQL execution to maintain schema parity.
 class DatabaseHelper {
-  static const String _dbName = 'PenjualanDB.db';
+  static const String _dbName = 'PenjualanDB';
   static const int _dbVersion = 1; // Fresh start for Flutter app
 
   static DatabaseHelper? _instance;

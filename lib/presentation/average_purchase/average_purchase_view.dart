@@ -43,7 +43,7 @@ class AveragePurchaseView extends GetView<AveragePurchaseController> {
         children: [
           // Daerah selector
           Obx(() => DropdownButtonFormField<String>(
-                value: controller.selectedDaerah.value.isEmpty
+                initialValue: controller.selectedDaerah.value.isEmpty
                     ? null
                     : controller.selectedDaerah.value,
                 decoration: const InputDecoration(
@@ -69,7 +69,7 @@ class AveragePurchaseView extends GetView<AveragePurchaseController> {
 
           // Customer selector (filtered by daerah)
           Obx(() => DropdownButtonFormField<CustomerModel>(
-                value: controller.selectedCustomer.value,
+                initialValue: controller.selectedCustomer.value,
                 decoration: const InputDecoration(
                   labelText: 'Customer',
                   border: OutlineInputBorder(),

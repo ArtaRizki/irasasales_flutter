@@ -1,29 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'sample_controller.dart';
-import '../../data/models/models.dart';
 
+import '../../app/native_colors.dart';
+import '../../app/native_fonts.dart';
+import '../../data/models/models.dart';
+import '../shared/native_entry_scaffold.dart';
+import '../shared/native_form_widgets.dart';
+import '../shared/native_table_header.dart';
+import 'sample_controller.dart';
+
+/// Sample Entry screen rewritten to match native activity_sampel.xml layout.
+///
+/// Uses NativeEntryScaffold with title "PENJUALAN" and subtitle "SAMPEL".
+/// Table columns: No(35), Produk(70), Qty(80), Harga(60), Jumlah(100),
+/// Turun(90), Kategori(100), Poin(50).
+/// Communication section includes sync/lock buttons (50dp x 50dp).
+/// Summary footer shows "Jml Item", "Jml Poin", "Total Disk (%)" on left,
+/// Subtotal/Diskon/Total on right at 13sp.
+///
+/// Requirements: 18.1, 18.2, 18.3, 7.1, 7.2, 7.5, 7.6
 class SampleView extends GetView<SampleController> {
   const SampleView({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sampel Produk'),
-        centerTitle: true,
-        actions: [
-          Obx(() => IconButton(
-                icon: Icon(
-                  controller.isRecapView.value
-                      ? Icons.add_circle_outline_rounded
-                      : Icons.list_alt_rounded,
-                ),
-                tooltip: controller.isRecapView.value ? 'Entry Baru' : 'Rekap',
-                onPressed: () => controller.toggleView(),
-              )),
-        ],
-      ),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
@@ -36,75 +37,148 @@ class SampleView extends GetView<SampleController> {
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // ENTRY VIEW
+  // ENTRY VIEW — NativeEntryScaffold pattern
   // ═══════════════════════════════════════════════════════════════
 
   Widget _buildEntryView(BuildContext context) {
-    return Column(
-      children: [
-        _buildHeaderInfo(context),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildCustomerCard(context),
-                const SizedBox(height: 16),
-                _buildProductInputCard(context),
-                const SizedBox(height: 16),
-                _buildSampleItemsList(context),
-                const SizedBox(height: 16),
-                _buildSaveButton(context),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return NativeEntryScaffold(
+      title: 'PENJUALAN',
+      subtitle: 'SAMPEL',
+      scrollable: false,
+      headingWidget: _buildHeadingSection(),
+      phoneSection: _buildPhoneSection(),
+      tableWidget: _buildTableSection(),
+      summaryWidget: _buildSummaryFooter(),
+      buttonBar: _buildButtonBar(),
     );
   }
 
-  Widget _buildHeaderInfo(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLow,
-        border: Border(bottom: BorderSide(color: cs.outlineVariant.withAlpha(50))),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  // ── Heading Section ─────────────────────────────────────────────
+  // Scan button + area autocomplete + customer spinner + nota/date labels
+  // + sync/lock buttons (communication section)
+  Widget _buildHeadingSection() {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, right: 4, bottom: 6),
+      child: Column(
         children: [
-          Column(
+          // Top row: scan button, area/customer, nota/date
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Obx(() => Text(
-                    'Sales: ${controller.salesName.value}',
-                    style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-                  )),
-              Obx(() => Text(
-                    'Kendaraan: ${controller.noKendaraan.value}',
-                    style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                  )),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                'Sampel',
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: cs.primary,
+              // Scan button (55dp x 55dp, ic_scan)
+              GestureDetector(
+                onTap: () {
+                  // Scan action placeholder
+                },
+                child: Container(
+                  width: 55,
+                  height: 55,
+                  decoration: BoxDecoration(
+                    color: NativeColors.headerGreen,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Icon(
+                    Icons.qr_code_scanner,
+                    color: Colors.white,
+                    size: 32,
+                  ),
                 ),
               ),
-              Obx(() => Text(
-                    'Tanggal: ${controller.selectedDate.value}',
-                    style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                  )),
+              const SizedBox(width: 4),
+
+              // Area autocomplete + Customer spinner
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Area autocomplete (130dp x 28dp, green bg, white text)
+                  NativeAutocomplete(
+                    hint: 'Daerah',
+                    onChanged: (val) {
+                      // Area filter placeholder
+                    },
+                  ),
+                  const SizedBox(height: 5),
+
+                  // Customer spinner (130dp x 28dp)
+                  SizedBox(
+                    width: 130,
+                    height: 28,
+                    child: Obx(() {
+                      final items = controller.customerList
+                          .map((c) => DropdownMenuItem<CustomerModel>(
+                                value: c,
+                                child: Text(
+                                  c.nama,
+                                  style: NativeFonts.spinnerItem(),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ))
+                          .toList();
+                      return DropdownButton<CustomerModel>(
+                        value: controller.selectedCustomer.value,
+                        items: items,
+                        onChanged: (val) => controller.onCustomerChanged(val),
+                        isExpanded: true,
+                        underline: Container(
+                          height: 1,
+                          color: NativeColors.primary,
+                        ),
+                        isDense: true,
+                        style: NativeFonts.spinnerItem()
+                            .copyWith(color: NativeColors.textDark),
+                        hint: Text('Customer', style: NativeFonts.spinnerItem()),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 3),
+
+              // Nota & Date info (fills remaining space)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Nota row
+                    SizedBox(
+                      height: 20,
+                      child: Row(
+                        children: [
+                          const SizedBox(
+                            width: 50,
+                            child: Text('Nomor :', style: TextStyle(fontSize: 14)),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Obx(() => Text(
+                                  controller.salesInitial.value,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                )),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Date row
+                    Row(
+                      children: [
+                        const SizedBox(
+                          width: 60,
+                          child: Text('Tanggal :', style: TextStyle(fontSize: 14)),
+                        ),
+                        Expanded(
+                          child: Obx(() => Text(
+                                controller.selectedDate.value,
+                                style: const TextStyle(fontSize: 14),
+                              )),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ],
@@ -112,495 +186,495 @@ class SampleView extends GetView<SampleController> {
     );
   }
 
-  Widget _buildCustomerCard(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Pilih Customer',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            Obx(() {
-              final selectedCust = controller.selectedCustomer.value;
-              return OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  side: BorderSide(color: cs.primary),
-                ),
-                onPressed: () => _showCustomerSearchSheet(context),
-                icon: const Icon(Icons.person_search_rounded),
-                label: Text(
-                  selectedCust != null ? selectedCust.nama : 'Pilih Customer...',
-                  style: textTheme.bodyLarge?.copyWith(
-                    fontWeight: selectedCust != null ? FontWeight.w700 : FontWeight.normal,
-                  ),
-                ),
-              );
-            }),
-            Obx(() {
-              final cust = controller.selectedCustomer.value;
-              if (cust == null) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'ID: ${cust.idCust} • Daerah: ${cust.daerah}',
-                  style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                ),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProductInputCard(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    final produkIdCtrl = TextEditingController();
-    final dusCtrl = TextEditingController();
-    final pcsCtrl = TextEditingController();
-    final expDateCtrl = TextEditingController();
-    final kodeProdCtrl = TextEditingController();
-    var selectedProduk = Rxn<ProdukModel>();
-
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Tambah Produk Sampel',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-
-            // Product selection button
-            Obx(() {
-              final prod = selectedProduk.value;
-              return OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  side: BorderSide(color: cs.primary),
-                ),
-                onPressed: () => _showProductSearchSheet(
-                  context,
-                  onSelected: (product) {
-                    selectedProduk.value = product;
-                    produkIdCtrl.text = product.idProd;
-                  },
-                ),
-                icon: const Icon(Icons.shopping_bag_rounded),
-                label: Text(
-                  prod != null ? prod.nama : 'Pilih Produk...',
-                  style: textTheme.bodyLarge?.copyWith(
-                    fontWeight: prod != null ? FontWeight.w700 : FontWeight.normal,
-                  ),
-                ),
-              );
-            }),
-            const SizedBox(height: 12),
-
-            // Qty Dus & Pcs
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: dusCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Qty (Dus)',
-                      prefixIcon: Icon(Icons.inventory_2_rounded),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: pcsCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Qty (Pcs)',
-                      prefixIcon: Icon(Icons.widgets_rounded),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Expiry date
-            TextFormField(
-              controller: expDateCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Tanggal Expired',
-                prefixIcon: Icon(Icons.calendar_today_rounded),
-                hintText: 'DD/MM/YYYY',
-              ),
-              readOnly: true,
-              onTap: () async {
-                final picked = await showDatePicker(
-                  context: context,
-                  initialDate: DateTime.now().add(const Duration(days: 90)),
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime.now().add(const Duration(days: 3650)),
-                );
-                if (picked != null) {
-                  expDateCtrl.text =
-                      '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
-                }
-              },
-            ),
-            const SizedBox(height: 12),
-
-            // Production code
-            TextFormField(
-              controller: kodeProdCtrl,
-              maxLength: 50,
-              decoration: const InputDecoration(
-                labelText: 'Kode Produksi',
-                prefixIcon: Icon(Icons.qr_code_rounded),
-                counterText: '',
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Add product button
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-                backgroundColor: cs.secondary,
-                foregroundColor: cs.onSecondary,
-              ),
-              onPressed: () {
-                final prodId = produkIdCtrl.text.trim();
-                final dus = int.tryParse(dusCtrl.text) ?? 0;
-                final pcs = int.tryParse(pcsCtrl.text) ?? 0;
-                final expDate = expDateCtrl.text.trim();
-                final kodeProd = kodeProdCtrl.text.trim();
-
-                if (prodId.isEmpty) {
-                  Get.snackbar('Input Invalid', 'Silakan pilih produk.');
-                  return;
-                }
-
-                controller.addSampleItem(prodId, dus, pcs, expDate, kodeProd);
-
-                // Clear inputs
-                selectedProduk.value = null;
-                produkIdCtrl.clear();
-                dusCtrl.clear();
-                pcsCtrl.clear();
-                expDateCtrl.clear();
-                kodeProdCtrl.clear();
-              },
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Tambah Produk'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSampleItemsList(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Daftar Produk Sampel',
-                  style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                Obx(() => Text(
-                      '${controller.sampleItems.length} item',
-                      style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                    )),
-              ],
-            ),
-            const Divider(height: 24),
-            Obx(() {
-              if (controller.sampleItems.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      'Belum ada produk ditambahkan',
-                      style: textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                  ),
-                );
-              }
-
-              return ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: controller.sampleItems.length,
-                separatorBuilder: (_, __) => const Divider(height: 12),
-                itemBuilder: (context, idx) {
-                  final item = controller.sampleItems[idx];
-                  return Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.produkNama,
-                              style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Dus: ${item.dus} • Pcs: ${item.pcs}',
-                              style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                            ),
-                            if (item.expDate.isNotEmpty || item.kodeProduksi.isNotEmpty)
-                              Text(
-                                'Exp: ${item.expDate.isEmpty ? "-" : item.expDate} • Kode: ${item.kodeProduksi.isEmpty ? "-" : item.kodeProduksi}',
-                                style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                              ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.delete_outline_rounded, color: cs.error),
-                        onPressed: () => controller.removeSampleItem(idx),
-                      ),
-                    ],
-                  );
-                },
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSaveButton(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return ElevatedButton.icon(
-      style: ElevatedButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        backgroundColor: cs.primary,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-      onPressed: () => controller.saveSample(),
-      icon: const Icon(Icons.save_rounded, size: 24),
-      label: const Text('Simpan Sampel'),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // RECAP VIEW
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _buildRecapView(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      children: [
-        _buildHeaderInfo(context),
-        Expanded(
-          child: Obx(() {
-            if (controller.sampleRecap.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+  // ── Phone Section with sync/lock buttons ────────────────────────
+  Widget _buildPhoneSection() {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, right: 4, bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Phone numbers column
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Phone row 1
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
                   children: [
-                    Icon(Icons.inbox_rounded, size: 64, color: cs.onSurfaceVariant.withAlpha(100)),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Belum ada data sampel hari ini',
-                      style: textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
-                    ),
+                    const Text('No Telp 1 :', style: TextStyle(fontSize: 14)),
+                    const SizedBox(width: 3),
+                    Obx(() {
+                      final cust = controller.selectedCustomer.value;
+                      return SizedBox(
+                        width: 130,
+                        child: Text(
+                          cust?.telp1 ?? '',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      );
+                    }),
+                    const SizedBox(width: 5),
+                    // Phone action icons (24dp each)
+                    Image.asset('assets/images/phone_call.png',
+                        width: 24, height: 24,
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.call, size: 24)),
+                    const SizedBox(width: 5),
+                    Image.asset('assets/images/phone_chat.png',
+                        width: 24, height: 24,
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.chat, size: 24)),
+                    const SizedBox(width: 5),
+                    Image.asset('assets/images/phone_contact.png',
+                        width: 24, height: 24,
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.contacts, size: 24)),
                   ],
                 ),
-              );
-            }
+              ),
+              // Phone row 2
+              Row(
+                children: [
+                  const Text('No Telp 2 :', style: TextStyle(fontSize: 14)),
+                  const SizedBox(width: 3),
+                  Obx(() {
+                    final cust = controller.selectedCustomer.value;
+                    return SizedBox(
+                      width: 130,
+                      child: Text(
+                        cust?.telp2 ?? '',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    );
+                  }),
+                  const SizedBox(width: 5),
+                  Image.asset('assets/images/phone_call.png',
+                      width: 24, height: 24,
+                      errorBuilder: (_, __, ___) =>
+                          const Icon(Icons.call, size: 24)),
+                  const SizedBox(width: 5),
+                  Image.asset('assets/images/phone_chat.png',
+                      width: 24, height: 24,
+                      errorBuilder: (_, __, ___) =>
+                          const Icon(Icons.chat, size: 24)),
+                  const SizedBox(width: 5),
+                  Image.asset('assets/images/phone_contact.png',
+                      width: 24, height: 24,
+                      errorBuilder: (_, __, ___) =>
+                          const Icon(Icons.contacts, size: 24)),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(width: 5),
 
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: controller.sampleRecap.length,
-              itemBuilder: (context, idx) {
-                final item = controller.sampleRecap[idx];
-                final syncIcon = item.statusSync == '1'
-                    ? Icon(Icons.cloud_done_rounded, color: Colors.green[600], size: 20)
-                    : Icon(Icons.cloud_off_rounded, color: cs.error, size: 20);
-
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: cs.primaryContainer,
-                      child: Icon(Icons.science_rounded, color: cs.onPrimaryContainer),
-                    ),
-                    title: Text(
-                      item.customer,
-                      style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      'Nota: ${item.nonota} • ${item.totalTransaksi} produk',
-                      style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                    trailing: syncIcon,
+          // Sync/Refresh button (50dp x 50dp, sync drawable)
+          GestureDetector(
+            onTap: () => controller.loadRecap(),
+            child: Container(
+              width: 50,
+              height: 50,
+              margin: const EdgeInsets.only(top: 5),
+              child: Image.asset(
+                'assets/images/sync2.png',
+                width: 50,
+                height: 50,
+                errorBuilder: (_, __, ___) => Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: NativeColors.headerGreen),
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                );
+                  child: const Icon(Icons.sync,
+                      color: NativeColors.headerGreen, size: 30),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+
+          // Lock button (50dp x 50dp, ic_lock tinted #228B22, initially hidden)
+          Obx(() {
+            // Lock button is initially hidden; shown based on controller state
+            // For now we keep it hidden (visibility: gone in native)
+            if (controller.selectedCustomer.value == null) {
+              return const SizedBox.shrink();
+            }
+            return GestureDetector(
+              onTap: () {
+                // Lock action placeholder
               },
+              child: Container(
+                width: 50,
+                height: 50,
+                margin: const EdgeInsets.only(top: 5),
+                child: Image.asset(
+                  'assets/images/ic_lock.png',
+                  width: 50,
+                  height: 50,
+                  color: NativeColors.headerGreen,
+                  errorBuilder: (_, __, ___) => Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: NativeColors.headerGreen),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Icon(Icons.lock,
+                        color: NativeColors.headerGreen, size: 30),
+                  ),
+                ),
+              ),
             );
           }),
+        ],
+      ),
+    );
+  }
+
+  // ── Table Section (Header + Scrollable list) ────────────────────
+  Widget _buildTableSection() {
+    return Expanded(
+      child: SingleChildScrollView(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Column(
+            children: [
+              // Table header: green cells with white text
+              const NativeTableHeader(
+                columns: [
+                  TableColumnDef(title: 'No', width: 35),
+                  TableColumnDef(title: 'Produk', width: 70),
+                  TableColumnDef(title: 'Qty', width: 80),
+                  TableColumnDef(title: 'Harga', width: 60),
+                  TableColumnDef(title: 'Jumlah', width: 100),
+                  TableColumnDef(title: 'Turun', width: 90),
+                  TableColumnDef(title: 'Kategori', width: 100),
+                  TableColumnDef(title: 'Poin', width: 50),
+                ],
+              ),
+              // Table rows from sampleItems
+              Obx(() {
+                if (controller.sampleItems.isEmpty) {
+                  return const SizedBox(height: 40);
+                }
+                return Column(
+                  children: controller.sampleItems.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final item = entry.value;
+                    return _buildTableRow(idx + 1, item);
+                  }).toList(),
+                );
+              }),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTableRow(int no, SampleItemModel item) {
+    return Row(
+      children: [
+        _tableCell(35, '$no'),
+        _tableCell(70, item.produkNama),
+        _tableCell(80, '${item.pcs}'),
+        _tableCell(60, '0'),
+        _tableCell(100, '0'),
+        _tableCell(90, '${item.dus}'),
+        _tableCell(100, ''),
+        _tableCell(50, '0'),
       ],
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  // SEARCH SHEETS
-  // ═══════════════════════════════════════════════════════════════
-
-  void _showCustomerSearchSheet(BuildContext context) {
-    final searchCtrl = TextEditingController();
-    var filteredList = <CustomerModel>[].obs;
-    filteredList.assignAll(controller.customerList);
-
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cs.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              'Cari Customer',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: searchCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Ketik nama customer...',
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
-              onChanged: (val) {
-                filteredList.assignAll(controller.customerList
-                    .where((c) => c.nama.toLowerCase().contains(val.toLowerCase())));
-              },
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: Obx(() => ListView.builder(
-                    itemCount: filteredList.length,
-                    itemBuilder: (context, idx) {
-                      final c = filteredList[idx];
-                      return ListTile(
-                        title: Text(c.nama, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('ID: ${c.idCust} • Daerah: ${c.daerah}'),
-                        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                        onTap: () {
-                          controller.onCustomerChanged(c);
-                          Get.back();
-                        },
-                      );
-                    },
-                  )),
-            ),
-          ],
+  Widget _tableCell(double width, String text) {
+    return Container(
+      width: width,
+      height: 28,
+      margin: const EdgeInsets.only(right: 1),
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: Colors.grey, width: 0.5),
         ),
       ),
-      isScrollControlled: true,
-      ignoreSafeArea: false,
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 13),
+        textAlign: TextAlign.center,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 
-  void _showProductSearchSheet(
-    BuildContext context, {
-    required void Function(ProdukModel) onSelected,
-  }) {
-    final searchCtrl = TextEditingController();
-    var filteredList = <ProdukModel>[].obs;
-    filteredList.assignAll(controller.produkList);
-
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cs.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              'Cari Produk',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+  // ── Summary Footer ──────────────────────────────────────────────
+  // Left side: Jml Item, Jml Poin, Total Disk (%) at 13sp
+  // Right side: Subtotal, Diskon, Total at 13sp
+  Widget _buildSummaryFooter() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Left column: Jml Item, Jml Poin, Total Disk (%)
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text('Jml Item : ', style: NativeFonts.summaryText()),
+                    Obx(() => Text(
+                          '${controller.sampleItems.length}',
+                          style: NativeFonts.summaryText()
+                              .copyWith(fontWeight: FontWeight.bold),
+                        )),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Text('Jml Poin : ', style: NativeFonts.summaryText()),
+                    Text(
+                      '0',
+                      style: NativeFonts.summaryText()
+                          .copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Text('Total Disk (%) : ', style: NativeFonts.summaryText()),
+                    Text(
+                      '0',
+                      style: NativeFonts.summaryText()
+                          .copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: searchCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Ketik nama produk...',
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
-              onChanged: (val) {
-                filteredList.assignAll(controller.produkList
-                    .where((p) => p.nama.toLowerCase().contains(val.toLowerCase())));
+          ),
+
+          // Right column: Subtotal, Diskon, Total
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(' Subtotal : ', style: NativeFonts.summaryText()),
+                    SizedBox(
+                      width: 60,
+                      child: Text(
+                        '0',
+                        style: NativeFonts.summaryText()
+                            .copyWith(fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(' Diskon : ', style: NativeFonts.summaryText()),
+                    SizedBox(
+                      width: 60,
+                      child: Text(
+                        '0',
+                        style: NativeFonts.summaryText()
+                            .copyWith(fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(' Total : ', style: NativeFonts.summaryText()),
+                    SizedBox(
+                      width: 60,
+                      child: Text(
+                        '0',
+                        style: NativeFonts.summaryText()
+                            .copyWith(fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Button Bar ──────────────────────────────────────────────────
+  Widget _buildButtonBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Cetak Ambil Barang button
+          SizedBox(
+            width: 120,
+            height: 60,
+            child: ElevatedButton(
+              onPressed: () {
+                // Print SOS action
               },
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.all(4),
+              ),
+              child: const Text(
+                'Cetak Ambil\nBarang',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13),
+              ),
             ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: Obx(() => ListView.builder(
-                    itemCount: filteredList.length,
-                    itemBuilder: (context, idx) {
-                      final p = filteredList[idx];
-                      return ListTile(
-                        title: Text(p.nama, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('ID: ${p.idProd} • Kategori: ${p.kategori}'),
-                        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                        onTap: () {
-                          onSelected(p);
-                          Get.back();
-                        },
-                      );
-                    },
-                  )),
+          ),
+          const SizedBox(width: 20),
+
+          // Batal Sampel button
+          SizedBox(
+            width: 85,
+            height: 60,
+            child: ElevatedButton(
+              onPressed: () {
+                // Cancel action
+                controller.selectedCustomer.value = null;
+                controller.sampleItems.clear();
+              },
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.all(4),
+              ),
+              child: const Text(
+                'Batal\nSampel',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13),
+              ),
+            ),
+          ),
+          const SizedBox(width: 20),
+
+          // Pembayaran button
+          SizedBox(
+            width: 120,
+            height: 60,
+            child: ElevatedButton(
+              onPressed: () => controller.saveSample(),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.all(4),
+              ),
+              child: const Text(
+                'Pembayaran',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // RECAP VIEW (preserved from original)
+  // ═══════════════════════════════════════════════════════════════
+
+  Widget _buildRecapView(BuildContext context) {
+    return NativeEntryScaffold(
+      title: 'PENJUALAN',
+      subtitle: 'SAMPEL - REKAP',
+      headingWidget: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Obx(() => Text(
+                  'Sales: ${controller.salesName.value}',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                )),
+            TextButton.icon(
+              onPressed: () => controller.toggleView(),
+              icon: const Icon(Icons.add_circle_outline, size: 18),
+              label: const Text('Entry Baru'),
             ),
           ],
         ),
       ),
-      isScrollControlled: true,
-      ignoreSafeArea: false,
+      tableWidget: Expanded(
+        child: Obx(() {
+          if (controller.sampleRecap.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Belum ada data sampel hari ini',
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+              ),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(8),
+            itemCount: controller.sampleRecap.length,
+            itemBuilder: (context, idx) {
+              final item = controller.sampleRecap[idx];
+              final isSynced = item.statusSync == '1';
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: NativeColors.headerGreen.withValues(alpha: 0.1),
+                    child: const Icon(Icons.science,
+                        color: NativeColors.headerGreen),
+                  ),
+                  title: Text(
+                    item.customer,
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    'Nota: ${item.nonota} • ${item.totalTransaksi} produk',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  trailing: Icon(
+                    isSynced ? Icons.cloud_done : Icons.cloud_off,
+                    color: isSynced ? Colors.green : Colors.red,
+                    size: 20,
+                  ),
+                ),
+              );
+            },
+          );
+        }),
+      ),
+      buttonBar: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: ElevatedButton(
+          onPressed: () => controller.toggleView(),
+          child: const Text('Kembali ke Entry'),
+        ),
+      ),
     );
   }
 }

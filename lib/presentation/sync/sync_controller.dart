@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,11 +29,24 @@ class SyncController extends GetxController {
   var syncResults = <Map<String, dynamic>>[].obs;
   var errorMessage = ''.obs;
 
+  /// The currently running individual sync step label (for button loading state).
+  var runningSyncStep = ''.obs;
+
+  /// Whether to show promo sync buttons in "Perubahan Versi" section.
+  var showPromoSync = false.obs;
+
   // ── Session data ─────────────────────────────────────────────────
   String _salesName = '';
   String _salesKel = '';
   String _tanggal = '';
   String _noHp = '';
+  String _nopol = '';
+
+  /// Expose current date for the view.
+  String get tanggal => _tanggal;
+
+  /// Expose current vehicle plate number for the view.
+  String get nopol => _nopol;
 
   // ── Step timeout ─────────────────────────────────────────────────
   static const Duration _stepTimeout = Duration(seconds: 30);
@@ -78,6 +92,10 @@ class SyncController extends GetxController {
     _salesKel = prefs.getString('sales_kel') ?? '';
     _tanggal = prefs.getString('tanggal') ?? '';
     _noHp = prefs.getString('no_hp') ?? '';
+    _nopol = prefs.getString('nopol') ?? '';
+
+    // Check if promo sync should be shown
+    showPromoSync.value = prefs.getBool('show_promo_sync') ?? false;
 
     // Configure ApiProvider base URL from stored settings
     final domain = prefs.getString('server_address') ?? '';
@@ -444,4 +462,104 @@ class SyncController extends GetxController {
       'error': error ?? '',
     });
   }
+
+  // ═══════════════════════════════════════════════════════════════
+  // INDIVIDUAL SYNC ACTIONS (for native Transfer Data UI)
+  // ═══════════════════════════════════════════════════════════════
+
+  /// Runs a single sync step with loading state and snackbar feedback.
+  Future<void> _runSingleStep(String label, Future<void> Function() action) async {
+    if (isSyncing.value) return;
+    isSyncing.value = true;
+    runningSyncStep.value = label;
+    try {
+      await action().timeout(_stepTimeout);
+      Get.snackbar('Berhasil', '$label selesai',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green.shade50,
+          colorText: Colors.green.shade800,
+          duration: const Duration(seconds: 2));
+    } on TimeoutException {
+      Get.snackbar('Timeout', '$label melebihi batas waktu (30s)',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.orange.shade50,
+          colorText: Colors.orange.shade800,
+          duration: const Duration(seconds: 3));
+    } catch (e) {
+      Get.snackbar('Gagal', '$label: $e',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red.shade50,
+          colorText: Colors.red.shade800,
+          duration: const Duration(seconds: 3));
+    } finally {
+      isSyncing.value = false;
+      runningSyncStep.value = '';
+    }
+  }
+
+  /// Upload pending Sales Order data.
+  void syncSalesOrder() => _runSingleStep('Sync Sales Order', () async {
+        await _executeUploadStep('Orders');
+      });
+
+  /// Download customer target data.
+  void syncCustomerTarget() => _runSingleStep('Sync Customer Target', () async {
+        await _executeDownloadStep('Customer');
+      });
+
+  /// Download customer non-target (daerah) data.
+  void syncCustomerNonTarget() =>
+      _runSingleStep('Sync Customer Non Target', () async {
+        await _executeDownloadStep('Daerah');
+      });
+
+  /// Download kendaraan data.
+  void syncKendaraan() => _runSingleStep('Sync Kendaraan', () async {
+        await _executeDownloadStep('Kendaraan');
+      });
+
+  /// Download produk data.
+  void syncProduk() => _runSingleStep('Sync Produk', () async {
+        await _executeDownloadStep('Produk');
+      });
+
+  /// Download bank data (cust + jual).
+  void syncBank() => _runSingleStep('Sync Bank', () async {
+        await _executeDownloadStep('Bank Cust');
+        await _executeDownloadStep('Bank Jual');
+      });
+
+  /// Download kode kota / kelilingan data.
+  void syncKodeKota() => _runSingleStep('Sync Kode Kota', () async {
+        await _executeDownloadStep('Kelilingan');
+      });
+
+  /// Download/sync user login (sales setting) data.
+  void syncUserLogin() => _runSingleStep('Sync User Login', () async {
+        await _executeDownloadStep('Sales Setting');
+      });
+
+  /// Update application version check.
+  void updateAplikasi() => _runSingleStep('Update Aplikasi', () async {
+        // Placeholder: version update logic would go here
+        await Future.delayed(const Duration(milliseconds: 500));
+      });
+
+  /// Execute pending server commands.
+  void eksekusiPerintah() => _runSingleStep('Eksekusi Perintah', () async {
+        // Placeholder: command execution logic would go here
+        await Future.delayed(const Duration(milliseconds: 500));
+      });
+
+  /// Sync promo data.
+  void syncPromo() => _runSingleStep('Sync Promo', () async {
+        // Placeholder: promo sync logic would go here
+        await Future.delayed(const Duration(milliseconds: 500));
+      });
+
+  /// Sync promo detail data.
+  void syncPromoDetail() => _runSingleStep('Sync Promo Detail', () async {
+        // Placeholder: promo detail sync logic would go here
+        await Future.delayed(const Duration(milliseconds: 500));
+      });
 }

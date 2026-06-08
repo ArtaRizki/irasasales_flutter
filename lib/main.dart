@@ -71,11 +71,10 @@ class IrasaSalesApp extends StatelessWidget {
 
       // ── Themes ──────────────────────────────────────────────
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
 
       // ── Routing ─────────────────────────────────────────────
-      initialRoute: AppRoutes.login,
+      initialRoute: AppRoutes.splash,
       getPages: AppPages.pages,
 
       // ── Default transition ──────────────────────────────────

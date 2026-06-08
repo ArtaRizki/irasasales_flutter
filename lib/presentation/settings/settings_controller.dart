@@ -1,5 +1,7 @@
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/routes.dart';
 import '../../data/local/database_helper.dart';
 import '../../data/providers/api_provider.dart';
 
@@ -9,7 +11,7 @@ import '../../data/providers/api_provider.dart';
 /// from/to tb_setting via DatabaseHelper. Validates input and updates ApiProvider
 /// base URL in real-time on successful save.
 ///
-/// Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6
+/// Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 14.1, 14.2, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6
 class SettingsController extends GetxController {
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
 
@@ -23,6 +25,46 @@ class SettingsController extends GetxController {
   var addressError = ''.obs;
   var portError = ''.obs;
 
+  // ── Toggle switch state (Konfigurasi Umum) ──────────────────────
+  var swTanggalTest = false.obs;
+  var swCetakSo = false.obs;
+  var swLokasiListener = false.obs;
+  var swCetakNota = false.obs;
+  var swTampilTagihan = false.obs;
+  var swCetakSetoran = false.obs;
+  var swTampilNota = false.obs;
+  var swCetakNotaHarusBayar = false.obs;
+  var swTampilSo = false.obs;
+  var swCetakPkb = false.obs;
+  var swApiDev = false.obs;
+  var swTesBarangTurun = false.obs;
+  var swLockBarang = false.obs;
+  var swHistoriPoin = false.obs;
+  var swTampilMintaMuat = false.obs;
+  var swCetakTagihan = false.obs;
+  var swMainServer = false.obs;
+  var swCetakKompetitor = false.obs;
+  var swSampelMkt = false.obs;
+  var swCetakDenominasi = false.obs;
+  var swPkbNt = false.obs;
+
+  // ── Konfigurasi No HP ───────────────────────────────────────────
+  var noHp = ''.obs;
+
+  // ── Konfigurasi Buka Simpan Permanen Biaya ──────────────────────
+  var tanggalBiaya = ''.obs;
+
+  // ── Konfigurasi Kelilingan ──────────────────────────────────────
+  var kelilingan = ''.obs;
+  var cabang = ''.obs;
+
+  // ── Konfigurasi Koneksi DB ──────────────────────────────────────
+  var dbIp = ''.obs;
+  var dbName = ''.obs;
+  var dbUser = ''.obs;
+  var dbPass = ''.obs;
+  var cbDefault = false.obs;
+
   @override
   void onInit() {
     super.onInit();
@@ -34,17 +76,97 @@ class SettingsController extends GetxController {
   // ═══════════════════════════════════════════════════════════════
 
   /// Loads current settings from tb_setting table.
-  /// Fields: ip_address, port, no_hp
+  /// Fields: ip_address, port, no_hp, and all toggle switches.
   Future<void> loadSettings() async {
     isLoading.value = true;
     try {
       serverAddress.value = await _dbHelper.getSetting('ip_address');
       serverPort.value = await _dbHelper.getSetting('port');
       deviceId.value = await _dbHelper.getSetting('no_hp');
+
+      // Load toggle switches
+      swTanggalTest.value = (await _dbHelper.getSetting('sw_test')) == '1';
+      swCetakSo.value = (await _dbHelper.getSetting('sw_printSo')) == '1';
+      swLokasiListener.value = (await _dbHelper.getSetting('sw_lokasi')) == '1';
+      swCetakNota.value = (await _dbHelper.getSetting('sw_printNota')) == '1';
+      swTampilTagihan.value = (await _dbHelper.getSetting('sw_tampilTagihan')) == '1';
+      swCetakSetoran.value = (await _dbHelper.getSetting('sw_printSetor')) == '1';
+      swTampilNota.value = (await _dbHelper.getSetting('sw_tampilNota')) == '1';
+      swCetakNotaHarusBayar.value = (await _dbHelper.getSetting('sw_printNotaHarusBayar')) == '1';
+      swTampilSo.value = (await _dbHelper.getSetting('sw_tampilSo')) == '1';
+      swCetakPkb.value = (await _dbHelper.getSetting('sw_printPkb')) == '1';
+      swApiDev.value = (await _dbHelper.getSetting('sw_apiDev')) == '1';
+      swTesBarangTurun.value = (await _dbHelper.getSetting('sw_tesBarangturun')) == '1';
+      swLockBarang.value = (await _dbHelper.getSetting('sw_tesLockbarang')) == '1';
+      swHistoriPoin.value = (await _dbHelper.getSetting('sw_historiPoin')) == '1';
+      swTampilMintaMuat.value = (await _dbHelper.getSetting('sw_tampilMintamuat')) == '1';
+      swCetakTagihan.value = (await _dbHelper.getSetting('sw_printTagihSelisih')) == '1';
+      swMainServer.value = (await _dbHelper.getSetting('sw_mainServerSetting')) == '1';
+      swCetakKompetitor.value = (await _dbHelper.getSetting('sw_printKompetitor')) == '1';
+      swSampelMkt.value = (await _dbHelper.getSetting('sw_sampelMkt')) == '1';
+      swCetakDenominasi.value = (await _dbHelper.getSetting('sw_printDenominasi')) == '1';
+      swPkbNt.value = (await _dbHelper.getSetting('sw_pkbNt')) == '1';
+
+      // Load other settings
+      noHp.value = await _dbHelper.getSetting('no_hp');
+      tanggalBiaya.value = await _dbHelper.getSetting('tanggal_biaya');
+      kelilingan.value = await _dbHelper.getSetting('kelilingan');
+      cabang.value = await _dbHelper.getSetting('cabang');
+      dbIp.value = await _dbHelper.getSetting('ip');
+      dbName.value = await _dbHelper.getSetting('db');
+      dbUser.value = await _dbHelper.getSetting('db_user');
+      dbPass.value = await _dbHelper.getSetting('db_pass');
     } catch (e) {
       Get.log('Error loading settings: $e');
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  /// Toggle a switch setting and persist to database.
+  Future<void> toggleSwitch(String key, RxBool observable) async {
+    observable.value = !observable.value;
+    try {
+      await _dbHelper.setSetting(key, observable.value ? '1' : '0');
+    } catch (e) {
+      Get.log('Error saving switch $key: $e');
+      observable.value = !observable.value; // revert on failure
+    }
+  }
+
+  /// Save the phone number.
+  Future<void> saveNoHp() async {
+    try {
+      await _dbHelper.setSetting('no_hp', noHp.value);
+      Get.snackbar('Berhasil', 'No HP berhasil disimpan',
+          snackPosition: SnackPosition.BOTTOM);
+    } catch (e) {
+      Get.log('Error saving no HP: $e');
+      Get.snackbar('Gagal', 'Gagal menyimpan No HP',
+          snackPosition: SnackPosition.BOTTOM);
+    }
+  }
+
+  /// Save the biaya date and unlock.
+  Future<void> bukaKunciBiaya() async {
+    try {
+      await _dbHelper.setSetting('tanggal_biaya', tanggalBiaya.value);
+      Get.snackbar('Berhasil', 'Kunci biaya berhasil dibuka',
+          snackPosition: SnackPosition.BOTTOM);
+    } catch (e) {
+      Get.log('Error saving tanggal biaya: $e');
+      Get.snackbar('Gagal', 'Gagal membuka kunci biaya',
+          snackPosition: SnackPosition.BOTTOM);
+    }
+  }
+
+  /// Save the kelilingan settings.
+  Future<void> saveKelilingan() async {
+    try {
+      await _dbHelper.setSetting('kelilingan', kelilingan.value);
+      await _dbHelper.setSetting('cabang', cabang.value);
+    } catch (e) {
+      Get.log('Error saving kelilingan: $e');
     }
   }
 
@@ -142,6 +264,11 @@ class SettingsController extends GetxController {
       await _dbHelper.setSetting('port', serverPort.value);
       await _dbHelper.setSetting('no_hp', deviceId.value);
 
+      // Also persist to SharedPreferences so splash can detect configured server
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('server_address', serverAddress.value);
+      await prefs.setString('server_port', serverPort.value);
+
       // Update ApiProvider base URL in real-time (Requirement 19.5)
       final apiProvider = Get.find<ApiProvider>();
       apiProvider.setBaseUrl(serverAddress.value, serverPort.value);
@@ -157,6 +284,16 @@ class SettingsController extends GetxController {
       return false;
     } finally {
       isSaving.value = false;
+    }
+  }
+
+  /// Saves server connection settings and navigates to the login screen.
+  /// Used when settings is accessed from splash (first-time setup flow).
+  /// Requirement 14.2: When server configuration is saved, navigate to login.
+  Future<void> saveAndNavigateToLogin() async {
+    final success = await saveSettings();
+    if (success) {
+      Get.offAllNamed(AppRoutes.login);
     }
   }
 }

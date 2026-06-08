@@ -1,28 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import '../../app/native_colors.dart';
+import '../../app/native_fonts.dart';
+import '../shared/native_entry_scaffold.dart';
+import '../shared/native_form_widgets.dart';
+import '../shared/native_table_header.dart';
 import 'pkb_controller.dart';
 
+/// View for the PKB (Permohonan Kartu Berlangganan) module using NativeEntryScaffold.
+///
+/// Displays PKB customer registration entry with native-styled form fields,
+/// recap table, and detail view.
+///
+/// Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 16.2, 16.3
 class PkbView extends GetView<PkbController> {
   const PkbView({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('PKB - Registrasi Customer'),
-        centerTitle: true,
-        actions: [
-          Obx(() => IconButton(
-                icon: Icon(
-                  controller.isRecapView.value
-                      ? Icons.add_circle_outline_rounded
-                      : Icons.list_alt_rounded,
-                ),
-                tooltip: controller.isRecapView.value ? 'Entry Baru' : 'Rekap',
-                onPressed: () => controller.toggleView(),
-              )),
-        ],
-      ),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
@@ -42,357 +39,259 @@ class PkbView extends GetView<PkbController> {
   // ═══════════════════════════════════════════════════════════════
 
   Widget _buildEntryView(BuildContext context) {
-    return Column(
-      children: [
-        _buildHeaderInfo(context),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildCustomerInfoCard(context),
-                const SizedBox(height: 16),
-                _buildAddressCard(context),
-                const SizedBox(height: 16),
-                _buildContactCard(context),
-                const SizedBox(height: 16),
-                _buildPaymentDaerahCard(context),
-                const SizedBox(height: 16),
-                _buildSaveButton(context),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return NativeEntryScaffold(
+      title: 'PENJUALAN',
+      subtitle: 'PKB',
+      scrollable: true,
+      headingWidget: _buildHeadingSection(),
+      tableWidget: _buildFormFields(context),
+      buttonBar: _buildButtonBar(context),
     );
   }
 
-  Widget _buildHeaderInfo(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLow,
-        border: Border(bottom: BorderSide(color: cs.outlineVariant.withAlpha(50))),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildHeadingSection() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Obx(() => Text(
-                    'Sales: ${controller.salesName.value}',
-                    style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-                  )),
-              Obx(() => Text(
-                    'Kendaraan: ${controller.noKendaraan.value}',
-                    style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                  )),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                'PKB',
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: cs.primary,
-                ),
+              Expanded(
+                child: Obx(() => Text(
+                      'Sales: ${controller.salesName.value}',
+                      style: NativeFonts.summaryText(),
+                    )),
               ),
               Obx(() => Text(
-                    'Tanggal: ${controller.selectedDate.value}',
-                    style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    'Tgl: ${controller.selectedDate.value}',
+                    style: NativeFonts.summaryText(),
                   )),
             ],
           ),
+          const SizedBox(height: 2),
+          Obx(() => Text(
+                'Kendaraan: ${controller.noKendaraan.value}',
+                style: NativeFonts.summaryText(),
+              )),
         ],
       ),
     );
   }
 
-  Widget _buildCustomerInfoCard(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Informasi Customer',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              maxLength: 30,
-              decoration: const InputDecoration(
-                labelText: 'Nama Customer *',
-                prefixIcon: Icon(Icons.person_rounded),
-                counterText: '',
-              ),
-              onChanged: (val) => controller.namaCustomer.value = val,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              maxLength: 30,
-              decoration: const InputDecoration(
-                labelText: 'Nama Toko *',
-                prefixIcon: Icon(Icons.store_rounded),
-                counterText: '',
-              ),
-              onChanged: (val) => controller.namaToko.value = val,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              decoration: const InputDecoration(
-                labelText: 'KTP / NIK',
-                prefixIcon: Icon(Icons.badge_rounded),
-              ),
-              onChanged: (val) => controller.ktpNik.value = val,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              decoration: const InputDecoration(
-                labelText: 'NPWP',
-                prefixIcon: Icon(Icons.account_balance_rounded),
-              ),
-              onChanged: (val) => controller.npwp.value = val,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddressCard(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Alamat',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              maxLength: 50,
-              decoration: const InputDecoration(
-                labelText: 'Alamat Usaha *',
-                prefixIcon: Icon(Icons.business_rounded),
-                counterText: '',
-              ),
-              onChanged: (val) => controller.alamatUsaha.value = val,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              maxLength: 50,
-              decoration: const InputDecoration(
-                labelText: 'Alamat Rumah',
-                prefixIcon: Icon(Icons.home_rounded),
-                counterText: '',
-              ),
-              onChanged: (val) => controller.alamatRumah.value = val,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    decoration: const InputDecoration(
-                      labelText: 'RT',
-                      prefixIcon: Icon(Icons.location_on_rounded),
-                    ),
-                    onChanged: (val) => controller.rt.value = val,
-                  ),
+  Widget _buildFormFields(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Customer Info Section
+          Text('Informasi Customer', style: NativeFonts.label()),
+          const SizedBox(height: 6),
+          NativeTextField(
+            hint: 'Nama Customer *',
+            maxLength: 30,
+            onChanged: (val) => controller.namaCustomer.value = val,
+          ),
+          const SizedBox(height: 6),
+          NativeTextField(
+            hint: 'Nama Toko *',
+            maxLength: 30,
+            onChanged: (val) => controller.namaToko.value = val,
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: NativeTextField(
+                  hint: 'KTP / NIK',
+                  onChanged: (val) => controller.ktpNik.value = val,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    decoration: const InputDecoration(
-                      labelText: 'RW',
-                      prefixIcon: Icon(Icons.location_on_rounded),
-                    ),
-                    onChanged: (val) => controller.rw.value = val,
-                  ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: NativeTextField(
+                  hint: 'NPWP',
+                  onChanged: (val) => controller.npwp.value = val,
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              decoration: const InputDecoration(
-                labelText: 'Kelurahan/Desa',
-                prefixIcon: Icon(Icons.map_rounded),
               ),
-              onChanged: (val) => controller.kelurahan.value = val,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              decoration: const InputDecoration(
-                labelText: 'Kecamatan',
-                prefixIcon: Icon(Icons.map_rounded),
-              ),
-              onChanged: (val) => controller.kecamatan.value = val,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              decoration: const InputDecoration(
-                labelText: 'Kabupaten/Kota',
-                prefixIcon: Icon(Icons.location_city_rounded),
-              ),
-              onChanged: (val) => controller.kabKota.value = val,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+            ],
+          ),
+          const SizedBox(height: 12),
 
-  Widget _buildContactCard(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Kontak',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Telepon 1',
-                prefixIcon: Icon(Icons.phone_rounded),
-                hintText: 'Hanya angka, tanpa simbol',
+          // Address Section
+          Text('Alamat', style: NativeFonts.label()),
+          const SizedBox(height: 6),
+          NativeTextField(
+            hint: 'Alamat Usaha *',
+            maxLength: 50,
+            onChanged: (val) => controller.alamatUsaha.value = val,
+          ),
+          const SizedBox(height: 6),
+          NativeTextField(
+            hint: 'Alamat Rumah',
+            maxLength: 50,
+            onChanged: (val) => controller.alamatRumah.value = val,
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: NativeTextField(
+                  hint: 'RT',
+                  onChanged: (val) => controller.rt.value = val,
+                ),
               ),
-              onChanged: (val) => controller.telp1.value = val,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Telepon 2',
-                prefixIcon: Icon(Icons.phone_rounded),
-                hintText: 'Hanya angka, tanpa simbol',
+              const SizedBox(width: 6),
+              Expanded(
+                child: NativeTextField(
+                  hint: 'RW',
+                  onChanged: (val) => controller.rw.value = val,
+                ),
               ),
-              onChanged: (val) => controller.telp2.value = val,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+            ],
+          ),
+          const SizedBox(height: 6),
+          NativeTextField(
+            hint: 'Kelurahan/Desa',
+            onChanged: (val) => controller.kelurahan.value = val,
+          ),
+          const SizedBox(height: 6),
+          NativeTextField(
+            hint: 'Kecamatan',
+            onChanged: (val) => controller.kecamatan.value = val,
+          ),
+          const SizedBox(height: 6),
+          NativeTextField(
+            hint: 'Kabupaten/Kota',
+            onChanged: (val) => controller.kabKota.value = val,
+          ),
+          const SizedBox(height: 12),
 
-  Widget _buildPaymentDaerahCard(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+          // Contact Section
+          Text('Kontak', style: NativeFonts.label()),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: NativeTextField(
+                  hint: 'Telepon 1',
+                  keyboardType: TextInputType.phone,
+                  onChanged: (val) => controller.telp1.value = val,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: NativeTextField(
+                  hint: 'Telepon 2',
+                  keyboardType: TextInputType.phone,
+                  onChanged: (val) => controller.telp2.value = val,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
 
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Pembayaran & Daerah',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            // Cara Bayar dropdown
-            Obx(() => DropdownButtonFormField<String>(
-                  value: controller.caraBayar.value.isEmpty
-                      ? null
-                      : controller.caraBayar.value,
-                  decoration: const InputDecoration(
-                    labelText: 'Cara Bayar *',
-                    prefixIcon: Icon(Icons.payment_rounded),
-                  ),
-                  items: controller.caraBayarOptions
-                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                      .toList(),
-                  onChanged: (val) {
-                    controller.caraBayar.value = val ?? '';
-                  },
-                )),
-            const SizedBox(height: 12),
-            // Daerah dropdown
-            Obx(() => DropdownButtonFormField<String>(
-                  value: controller.selectedDaerah.value.isEmpty
-                      ? null
-                      : controller.selectedDaerah.value,
-                  decoration: const InputDecoration(
-                    labelText: 'Daerah *',
-                    prefixIcon: Icon(Icons.terrain_rounded),
-                  ),
-                  items: controller.daerahList
-                      .map((d) => DropdownMenuItem(
-                            value: d.daerah,
-                            child: Text(d.daerah),
-                          ))
-                      .toList(),
-                  onChanged: (val) {
-                    controller.selectedDaerah.value = val ?? '';
-                  },
-                )),
-            const SizedBox(height: 12),
-            // GPS coordinates display
-            Obx(() => Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        controller.koordinat.value.isNotEmpty
-                            ? 'GPS: ${controller.koordinat.value}'
-                            : 'GPS: Belum diambil',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
+          // Payment & Daerah Section
+          Text('Pembayaran & Daerah', style: NativeFonts.label()),
+          const SizedBox(height: 6),
+          // Cara Bayar
+          Obx(() {
+            final items = controller.caraBayarOptions
+                .map((e) => DropdownMenuItem<String>(
+                      value: e,
+                      child: Text(e),
+                    ))
+                .toList();
+            return NativeSpinner<String>(
+              items: items,
+              value: controller.caraBayar.value.isEmpty
+                  ? null
+                  : controller.caraBayar.value,
+              hint: 'Cara Bayar *',
+              onChanged: (val) => controller.caraBayar.value = val ?? '',
+            );
+          }),
+          const SizedBox(height: 6),
+          // Daerah
+          Obx(() {
+            final items = controller.daerahList
+                .map((d) => DropdownMenuItem<String>(
+                      value: d.daerah,
+                      child: Text(d.daerah),
+                    ))
+                .toList();
+            return NativeSpinner<String>(
+              items: items,
+              value: controller.selectedDaerah.value.isEmpty
+                  ? null
+                  : controller.selectedDaerah.value,
+              hint: 'Daerah *',
+              onChanged: (val) => controller.selectedDaerah.value = val ?? '',
+            );
+          }),
+          const SizedBox(height: 6),
+          // GPS
+          Obx(() => Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      controller.koordinat.value.isNotEmpty
+                          ? 'GPS: ${controller.koordinat.value}'
+                          : 'GPS: Belum diambil',
+                      style: NativeFonts.summaryText(),
                     ),
-                    TextButton.icon(
+                  ),
+                  SizedBox(
+                    height: 30,
+                    child: ElevatedButton(
                       onPressed: () => controller.captureGps(),
-                      icon: const Icon(Icons.gps_fixed_rounded, size: 18),
-                      label: const Text('Ambil GPS'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NativeColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child:
+                          const Text('Ambil GPS', style: TextStyle(fontSize: 12)),
                     ),
-                  ],
-                )),
-          ],
-        ),
+                  ),
+                ],
+              )),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }
 
-  Widget _buildSaveButton(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+  // ═══════════════════════════════════════════════════════════════
+  // BUTTON BAR
+  // ═══════════════════════════════════════════════════════════════
 
-    return ElevatedButton.icon(
-      style: ElevatedButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        backgroundColor: cs.primary,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+  Widget _buildButtonBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ElevatedButton(
+            onPressed: () => controller.savePkb(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NativeColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Simpan'),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: () => controller.toggleView(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NativeColors.accent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Rekap'),
+          ),
+        ],
       ),
-      onPressed: () => controller.savePkb(),
-      icon: const Icon(Icons.save_rounded, size: 24),
-      label: const Text('Simpan PKB'),
     );
   }
 
@@ -401,60 +300,83 @@ class PkbView extends GetView<PkbController> {
   // ═══════════════════════════════════════════════════════════════
 
   Widget _buildRecapView(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    return NativeEntryScaffold(
+      title: 'PENJUALAN',
+      subtitle: 'Rekap PKB',
+      scrollable: false,
+      headingWidget: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Obx(() => Text(
+                    'Sales: ${controller.salesName.value}',
+                    style: NativeFonts.summaryText(),
+                  )),
+            ),
+            Obx(() => Text(
+                  'Tgl: ${controller.selectedDate.value}',
+                  style: NativeFonts.summaryText(),
+                )),
+          ],
+        ),
+      ),
+      tableWidget: Expanded(child: _buildRecapTable()),
+      buttonBar: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: () => controller.toggleView(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NativeColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Entry Baru'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
+  Widget _buildRecapTable() {
     return Column(
       children: [
-        _buildHeaderInfo(context),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: NativeTableHeader(
+            columns: const [
+              TableColumnDef(title: 'No', width: 35),
+              TableColumnDef(title: 'No PKB', width: 120),
+              TableColumnDef(title: 'Nama', width: 120),
+              TableColumnDef(title: 'Toko', width: 100),
+              TableColumnDef(title: 'Daerah', width: 80),
+              TableColumnDef(title: 'Sync', width: 50),
+            ],
+          ),
+        ),
         Expanded(
           child: Obx(() {
             if (controller.pkbRecap.isEmpty) {
               return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.inbox_rounded, size: 64, color: cs.onSurfaceVariant.withAlpha(100)),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Belum ada data PKB',
-                      style: textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                  ],
+                child: Text(
+                  'Belum ada data PKB',
+                  style: NativeFonts.summaryText(),
                 ),
               );
             }
 
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: controller.pkbRecap.length,
-              itemBuilder: (context, idx) {
-                final item = controller.pkbRecap[idx];
-                final syncIcon = item.statsync == '1'
-                    ? Icon(Icons.cloud_done_rounded, color: Colors.green[600], size: 20)
-                    : Icon(Icons.cloud_off_rounded, color: cs.error, size: 20);
-
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: cs.primaryContainer,
-                      child: Icon(Icons.person_add_rounded, color: cs.onPrimaryContainer),
-                    ),
-                    title: Text(
-                      item.nama,
-                      style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      'Toko: ${item.namatoko} • No: ${item.nopkb}\nDaerah: ${item.daerah} • ${item.tanggal}',
-                      style: textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                    trailing: syncIcon,
-                    isThreeLine: true,
-                    onTap: () => controller.showDetail(item),
-                  ),
-                );
-              },
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: 505, // sum of column widths
+                child: _PkbRecapList(
+                  items: controller.pkbRecap,
+                  onTap: (item) => controller.showDetail(item),
+                ),
+              ),
             );
           }),
         ),
@@ -467,140 +389,219 @@ class PkbView extends GetView<PkbController> {
   // ═══════════════════════════════════════════════════════════════
 
   Widget _buildDetailView(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final pkb = controller.selectedPkbDetail.value;
-
     if (pkb == null) {
       return const Center(child: Text('Data tidak tersedia.'));
     }
 
-    return Column(
-      children: [
-        // Back button header
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerLow,
-            border: Border(bottom: BorderSide(color: cs.outlineVariant.withAlpha(50))),
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => controller.closeDetail(),
-              ),
-              Text(
-                'Detail PKB',
-                style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const Spacer(),
-              pkb.statsync == '1'
-                  ? Chip(
-                      label: const Text('Synced'),
-                      avatar: Icon(Icons.cloud_done_rounded, color: Colors.green[600], size: 16),
-                    )
-                  : Chip(
-                      label: const Text('Belum Sync'),
-                      avatar: Icon(Icons.cloud_off_rounded, color: cs.error, size: 16),
-                    ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _detailSection('Informasi Utama', [
-                  _detailRow('No PKB', pkb.nopkb),
-                  _detailRow('Tanggal', pkb.tanggal),
-                  _detailRow('ID Customer', pkb.idcust),
-                  _detailRow('Nama Customer', pkb.nama),
-                  _detailRow('Nama Toko', pkb.namatoko),
-                ]),
-                const SizedBox(height: 16),
-                _detailSection('Identitas', [
-                  _detailRow('KTP/NIK', pkb.ktp),
-                  _detailRow('NPWP', pkb.npwp),
-                ]),
-                const SizedBox(height: 16),
-                _detailSection('Alamat', [
-                  _detailRow('Alamat Usaha', pkb.alamatusaha),
-                  _detailRow('Alamat Rumah', pkb.alamatrumah),
-                  _detailRow('RT/RW', '${pkb.rtrumah}/${pkb.rwrumah}'),
-                  _detailRow('Kelurahan', pkb.desarumah),
-                  _detailRow('Kecamatan', pkb.camatrumah),
-                  _detailRow('Kab/Kota', pkb.kabkodyarumah),
-                  _detailRow('Daerah', pkb.daerah),
-                ]),
-                const SizedBox(height: 16),
-                _detailSection('Kontak & Pembayaran', [
-                  _detailRow('Telepon 1', pkb.telp1),
-                  _detailRow('Telepon 2', pkb.telp2),
-                  _detailRow('Cara Bayar', pkb.carabayar),
-                ]),
-                const SizedBox(height: 16),
-                _detailSection('GPS & Sales', [
-                  _detailRow('Koordinat', pkb.koordinat.isNotEmpty ? pkb.koordinat : '-'),
-                  _detailRow('Sales', pkb.salespkb),
-                  _detailRow('Status Customer', pkb.statcust),
-                ]),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _detailSection(String title, List<Widget> rows) {
-    return Card(
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    return NativeEntryScaffold(
+      title: 'PENJUALAN',
+      subtitle: 'Detail PKB',
+      scrollable: true,
+      headingWidget: Padding(
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            // Sync status
+            Row(
+              children: [
+                Icon(
+                  pkb.statsync == '1' ? Icons.cloud_done : Icons.cloud_off,
+                  size: 16,
+                  color: pkb.statsync == '1' ? Colors.green : Colors.red,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  pkb.statsync == '1' ? 'Synced' : 'Belum Sync',
+                  style: NativeFonts.summaryText(),
+                ),
+              ],
             ),
-            const Divider(height: 16),
-            ...rows,
+            const Divider(),
+            _detailSection('Informasi Utama', [
+              _detailRow('No PKB', pkb.nopkb),
+              _detailRow('Tanggal', pkb.tanggal),
+              _detailRow('ID Customer', pkb.idcust),
+              _detailRow('Nama Customer', pkb.nama),
+              _detailRow('Nama Toko', pkb.namatoko),
+            ]),
+            const SizedBox(height: 8),
+            _detailSection('Identitas', [
+              _detailRow('KTP/NIK', pkb.ktp),
+              _detailRow('NPWP', pkb.npwp),
+            ]),
+            const SizedBox(height: 8),
+            _detailSection('Alamat', [
+              _detailRow('Alamat Usaha', pkb.alamatusaha),
+              _detailRow('Alamat Rumah', pkb.alamatrumah),
+              _detailRow('RT/RW', '${pkb.rtrumah}/${pkb.rwrumah}'),
+              _detailRow('Kelurahan', pkb.desarumah),
+              _detailRow('Kecamatan', pkb.camatrumah),
+              _detailRow('Kab/Kota', pkb.kabkodyarumah),
+              _detailRow('Daerah', pkb.daerah),
+            ]),
+            const SizedBox(height: 8),
+            _detailSection('Kontak & Pembayaran', [
+              _detailRow('Telepon 1', pkb.telp1),
+              _detailRow('Telepon 2', pkb.telp2),
+              _detailRow('Cara Bayar', pkb.carabayar),
+            ]),
+            const SizedBox(height: 8),
+            _detailSection('GPS & Sales', [
+              _detailRow('Koordinat',
+                  pkb.koordinat.isNotEmpty ? pkb.koordinat : '-'),
+              _detailRow('Sales', pkb.salespkb),
+              _detailRow('Status Customer', pkb.statcust),
+            ]),
+          ],
+        ),
+      ),
+      buttonBar: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: () => controller.closeDetail(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NativeColors.backgroundGray,
+                foregroundColor: NativeColors.textDark,
+              ),
+              child: const Text('Kembali'),
+            ),
           ],
         ),
       ),
     );
   }
 
+  Widget _detailSection(String title, List<Widget> rows) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: NativeFonts.label().copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        ...rows,
+      ],
+    );
+  }
+
   Widget _detailRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
             width: 120,
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Colors.grey,
-              ),
-            ),
+            child: Text(label, style: NativeFonts.summaryText()),
           ),
           const Text(': '),
           Expanded(
             child: Text(
               value.isNotEmpty ? value : '-',
-              style: const TextStyle(fontWeight: FontWeight.w500),
+              style:
+                  NativeFonts.summaryText().copyWith(fontWeight: FontWeight.w600),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Stateful list with single-choice selection (bg_key highlight) for PKB recap.
+class _PkbRecapList extends StatefulWidget {
+  final List items;
+  final void Function(dynamic item) onTap;
+
+  const _PkbRecapList({required this.items, required this.onTap});
+
+  @override
+  State<_PkbRecapList> createState() => _PkbRecapListState();
+}
+
+class _PkbRecapListState extends State<_PkbRecapList> {
+  int? _selectedIndex;
+
+  /// bg_key selection highlight color matching native selector.
+  static const Color _selectionHighlight = Color(0xFFE8F5E9);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: widget.items.length,
+      itemBuilder: (context, index) {
+        final item = widget.items[index];
+        final isSelected = _selectedIndex == index;
+
+        return GestureDetector(
+          onTap: () {
+            setState(() {
+              _selectedIndex = isSelected ? null : index;
+            });
+          },
+          onDoubleTap: () => widget.onTap(item),
+          child: Container(
+            color: isSelected
+                ? _selectionHighlight
+                : (index.isEven ? Colors.white : const Color(0xFFF5F5F5)),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 35,
+                  child: Text(
+                    '${index + 1}',
+                    textAlign: TextAlign.center,
+                    style: NativeFonts.summaryText(),
+                  ),
+                ),
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    item.nopkb,
+                    style: NativeFonts.summaryText(),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    item.nama,
+                    style: NativeFonts.summaryText(),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                SizedBox(
+                  width: 100,
+                  child: Text(
+                    item.namatoko,
+                    style: NativeFonts.summaryText(),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                SizedBox(
+                  width: 80,
+                  child: Text(
+                    item.daerah,
+                    style: NativeFonts.summaryText(),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                SizedBox(
+                  width: 50,
+                  child: Icon(
+                    item.statsync == '1' ? Icons.cloud_done : Icons.cloud_off,
+                    size: 16,
+                    color: item.statsync == '1' ? Colors.green : Colors.red,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

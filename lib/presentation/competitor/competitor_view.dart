@@ -1,30 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'competitor_controller.dart';
-import '../../data/models/models.dart';
 
+import '../../app/native_colors.dart';
+import '../../app/native_fonts.dart';
+import '../../data/models/models.dart';
+import '../shared/native_entry_scaffold.dart';
+import '../shared/native_form_widgets.dart';
+import '../shared/native_table_header.dart';
+import 'competitor_controller.dart';
+
+/// View for the Competitor module using NativeEntryScaffold.
+///
+/// Displays competitor data entry with customer selector, product input,
+/// and recap table with native-styled headers and selection highlighting.
+///
+/// Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 16.2, 16.3
 class CompetitorView extends GetView<CompetitorController> {
   const CompetitorView({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Data Kompetitor'),
-        centerTitle: true,
-        actions: [
-          Obx(() => IconButton(
-                icon: Icon(
-                  controller.isRecapView.value
-                      ? Icons.add_circle_outline_rounded
-                      : Icons.list_alt_rounded,
-                ),
-                tooltip: controller.isRecapView.value ? 'Entry Baru' : 'Rekap',
-                onPressed: () => controller.toggleView(),
-              )),
-        ],
-      ),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
@@ -41,73 +37,70 @@ class CompetitorView extends GetView<CompetitorController> {
   // ═══════════════════════════════════════════════════════════════
 
   Widget _buildEntryView(BuildContext context) {
-    return Column(
-      children: [
-        _buildHeaderInfo(context),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildCustomerCard(context),
-                const SizedBox(height: 16),
-                _buildInputCard(context),
-                const SizedBox(height: 16),
-                _buildSaveButton(context),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return NativeEntryScaffold(
+      title: 'PENJUALAN',
+      subtitle: 'Kompetitor',
+      scrollable: true,
+      headingWidget: _buildHeadingSection(context),
+      tableWidget: _buildInputSection(context),
+      summaryWidget: const SizedBox.shrink(),
+      buttonBar: _buildButtonBar(context),
     );
   }
 
-  Widget _buildHeaderInfo(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLow,
-        border:
-            Border(bottom: BorderSide(color: cs.outlineVariant.withAlpha(50))),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildHeadingSection(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // Sales & date info
+          Row(
             children: [
+              Expanded(
+                child: Obx(() => Text(
+                      'Sales: ${controller.salesName.value}',
+                      style: NativeFonts.summaryText(),
+                    )),
+              ),
               Obx(() => Text(
-                    'Sales: ${controller.salesName.value}',
-                    style: textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  )),
-              Obx(() => Text(
-                    'Kendaraan: ${controller.noKendaraan.value}',
-                    style: textTheme.bodySmall
-                        ?.copyWith(color: cs.onSurfaceVariant),
+                    'Tgl: ${controller.selectedDate.value}',
+                    style: NativeFonts.summaryText(),
                   )),
             ],
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          const SizedBox(height: 4),
+          Obx(() => Text(
+                'Kendaraan: ${controller.noKendaraan.value}',
+                style: NativeFonts.summaryText(),
+              )),
+          const SizedBox(height: 8),
+          // Customer spinner
+          Row(
             children: [
-              Text(
-                'Kompetitor',
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: cs.primary,
-                ),
+              const Text('Customer: ', style: TextStyle(fontSize: 14)),
+              Expanded(
+                child: Obx(() {
+                  final items = controller.customerList
+                      .map((c) => DropdownMenuItem<String>(
+                            value: c.idCust,
+                            child: Text(c.nama),
+                          ))
+                      .toList();
+                  return NativeSpinner<String>(
+                    items: items,
+                    value: controller.selectedCustomer.value?.idCust,
+                    hint: 'Pilih Customer',
+                    onChanged: (val) {
+                      if (val != null) {
+                        final cust = controller.customerList
+                            .firstWhereOrNull((c) => c.idCust == val);
+                        controller.onCustomerChanged(cust);
+                      }
+                    },
+                  );
+                }),
               ),
-              Obx(() => Text(
-                    'Tanggal: ${controller.selectedDate.value}',
-                    style: textTheme.bodySmall
-                        ?.copyWith(color: cs.onSurfaceVariant),
-                  )),
             ],
           ),
         ],
@@ -115,160 +108,77 @@ class CompetitorView extends GetView<CompetitorController> {
     );
   }
 
-  Widget _buildCustomerCard(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Pilih Customer',
-              style:
-                  textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            Obx(() {
-              final selectedCust = controller.selectedCustomer.value;
-              return OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  side: BorderSide(color: cs.primary),
+  Widget _buildInputSection(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Data Produk Kompetitor', style: NativeFonts.label()),
+          const SizedBox(height: 8),
+          // Product name
+          NativeTextField(
+            hint: 'Nama Produk Kompetitor',
+            maxLength: 100,
+            onChanged: (val) => controller.productName.value = val,
+          ),
+          const SizedBox(height: 8),
+          // Price
+          Row(
+            children: [
+              Expanded(
+                child: NativeTextField(
+                  hint: 'Harga',
+                  keyboardType: TextInputType.number,
+                  onChanged: (val) =>
+                      controller.price.value = int.tryParse(val) ?? 0,
                 ),
-                onPressed: () => _showCustomerSearchSheet(context),
-                icon: const Icon(Icons.person_search_rounded),
-                label: Text(
-                  selectedCust != null
-                      ? selectedCust.nama
-                      : 'Pilih Customer...',
-                  style: textTheme.bodyLarge?.copyWith(
-                    fontWeight: selectedCust != null
-                        ? FontWeight.w700
-                        : FontWeight.normal,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: NativeTextField(
+                  hint: 'Qty',
+                  keyboardType: TextInputType.number,
+                  onChanged: (val) =>
+                      controller.quantity.value = int.tryParse(val) ?? 0,
                 ),
-              );
-            }),
-            Obx(() {
-              final cust = controller.selectedCustomer.value;
-              if (cust == null) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'ID: ${cust.idCust} • Daerah: ${cust.daerah}',
-                  style:
-                      textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                ),
-              );
-            }),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildInputCard(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+  // ═══════════════════════════════════════════════════════════════
+  // BUTTON BAR
+  // ═══════════════════════════════════════════════════════════════
 
-    final productNameCtrl = TextEditingController(
-      text: controller.productName.value,
-    );
-    final priceCtrl = TextEditingController(
-      text: controller.price.value > 0 ? controller.price.value.toString() : '',
-    );
-    final qtyCtrl = TextEditingController(
-      text: controller.quantity.value > 0
-          ? controller.quantity.value.toString()
-          : '',
-    );
-
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Data Produk Kompetitor',
-              style:
-                  textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+  Widget _buildButtonBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ElevatedButton(
+            onPressed: () => controller.saveCompetitor(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NativeColors.primary,
+              foregroundColor: Colors.white,
             ),
-            const SizedBox(height: 12),
-
-            // Product name
-            TextFormField(
-              controller: productNameCtrl,
-              maxLength: 100,
-              decoration: const InputDecoration(
-                labelText: 'Nama Produk Kompetitor *',
-                prefixIcon: Icon(Icons.shopping_bag_rounded),
-                counterText: '',
-                hintText: 'Maks 100 karakter',
-              ),
-              onChanged: (val) => controller.productName.value = val,
+            child: const Text('Simpan'),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: () => controller.toggleView(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NativeColors.accent,
+              foregroundColor: Colors.white,
             ),
-            const SizedBox(height: 12),
-
-            // Price
-            TextFormField(
-              controller: priceCtrl,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                _MaxValueInputFormatter(999999999),
-              ],
-              decoration: const InputDecoration(
-                labelText: 'Harga *',
-                prefixIcon: Icon(Icons.attach_money_rounded),
-                hintText: '0 - 999.999.999',
-              ),
-              onChanged: (val) =>
-                  controller.price.value = int.tryParse(val) ?? 0,
-            ),
-            const SizedBox(height: 12),
-
-            // Quantity
-            TextFormField(
-              controller: qtyCtrl,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                _MaxValueInputFormatter(99999),
-              ],
-              decoration: const InputDecoration(
-                labelText: 'Qty',
-                prefixIcon: Icon(Icons.inventory_2_rounded),
-                hintText: '0 - 99.999',
-              ),
-              onChanged: (val) =>
-                  controller.quantity.value = int.tryParse(val) ?? 0,
-            ),
-          ],
-        ),
+            child: const Text('Rekap'),
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildSaveButton(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return ElevatedButton.icon(
-      style: ElevatedButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        backgroundColor: cs.primary,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-      onPressed: () => controller.saveCompetitor(),
-      icon: const Icon(Icons.save_rounded, size: 24),
-      label: const Text('Simpan Data Kompetitor'),
     );
   }
 
@@ -277,61 +187,82 @@ class CompetitorView extends GetView<CompetitorController> {
   // ═══════════════════════════════════════════════════════════════
 
   Widget _buildRecapView(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    return NativeEntryScaffold(
+      title: 'PENJUALAN',
+      subtitle: 'Rekap Kompetitor',
+      scrollable: false,
+      headingWidget: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Obx(() => Text(
+                    'Sales: ${controller.salesName.value}',
+                    style: NativeFonts.summaryText(),
+                  )),
+            ),
+            Obx(() => Text(
+                  'Tgl: ${controller.selectedDate.value}',
+                  style: NativeFonts.summaryText(),
+                )),
+          ],
+        ),
+      ),
+      tableWidget: Expanded(child: _buildRecapTable(context)),
+      buttonBar: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: () => controller.toggleView(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NativeColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Entry Baru'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
+  Widget _buildRecapTable(BuildContext context) {
     return Column(
       children: [
-        _buildHeaderInfo(context),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: NativeTableHeader(
+            columns: const [
+              TableColumnDef(title: 'No', width: 35),
+              TableColumnDef(title: 'Customer', width: 120),
+              TableColumnDef(title: 'Produk', width: 120),
+              TableColumnDef(title: 'Harga', width: 80),
+              TableColumnDef(title: 'Qty', width: 50),
+            ],
+          ),
+        ),
         Expanded(
           child: Obx(() {
             if (controller.competitorRecap.isEmpty) {
               return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.inbox_rounded,
-                        size: 64,
-                        color: cs.onSurfaceVariant.withAlpha(100)),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Belum ada data kompetitor hari ini',
-                      style: textTheme.bodyLarge
-                          ?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                  ],
+                child: Text(
+                  'Belum ada data kompetitor hari ini',
+                  style: NativeFonts.summaryText(),
                 ),
               );
             }
 
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: controller.competitorRecap.length,
-              itemBuilder: (context, idx) {
-                final item = controller.competitorRecap[idx];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: cs.primaryContainer,
-                      child: Icon(Icons.storefront_rounded,
-                          color: cs.onPrimaryContainer),
-                    ),
-                    title: Text(
-                      item.customer,
-                      style: textTheme.bodyLarge
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      '${item.produk} • Rp ${_formatNumber(item.harga)} • Qty: ${item.qty}',
-                      style: textTheme.bodySmall
-                          ?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _showDetailDialog(context, item),
-                  ),
-                );
-              },
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: 405, // sum of column widths
+                child: _CompetitorRecapList(
+                  items: controller.competitorRecap,
+                  onTap: (item) => _showDetailDialog(context, item),
+                ),
+              ),
             );
           }),
         ),
@@ -340,177 +271,66 @@ class CompetitorView extends GetView<CompetitorController> {
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // FULL-SCREEN DETAIL VIEW
+  // DETAIL DIALOG
   // ═══════════════════════════════════════════════════════════════
 
   void _showDetailDialog(BuildContext context, DataKompetitor item) {
-    Get.dialog(
-      Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Detail Kompetitor'),
-            centerTitle: true,
-            leading: IconButton(
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => Get.back(),
-            ),
-          ),
-          body: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildDetailRow(
-                  context,
-                  icon: Icons.person_rounded,
-                  label: 'Customer',
-                  value: item.customer,
-                ),
-                const Divider(height: 24),
-                _buildDetailRow(
-                  context,
-                  icon: Icons.shopping_bag_rounded,
-                  label: 'Produk Kompetitor',
-                  value: item.produk,
-                ),
-                const Divider(height: 24),
-                _buildDetailRow(
-                  context,
-                  icon: Icons.attach_money_rounded,
-                  label: 'Harga',
-                  value: 'Rp ${_formatNumber(item.harga)}',
-                ),
-                const Divider(height: 24),
-                _buildDetailRow(
-                  context,
-                  icon: Icons.inventory_2_rounded,
-                  label: 'Qty',
-                  value: item.qty.toString(),
-                ),
-                const Divider(height: 24),
-                _buildDetailRow(
-                  context,
-                  icon: Icons.calendar_today_rounded,
-                  label: 'Tanggal',
-                  value: item.tanggal,
-                ),
-                const Divider(height: 24),
-                _buildDetailRow(
-                  context,
-                  icon: Icons.badge_rounded,
-                  label: 'Sales Rep',
-                  value: item.sales,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 24, color: cs.primary),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style:
-                    textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value,
-                style:
-                    textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // CUSTOMER SEARCH SHEET
-  // ═══════════════════════════════════════════════════════════════
-
-  void _showCustomerSearchSheet(BuildContext context) {
-    final searchCtrl = TextEditingController();
-    var filteredList = <CustomerModel>[].obs;
-    filteredList.assignAll(controller.customerList);
-
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     Get.bottomSheet(
       Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cs.surface,
-          borderRadius:
-              const BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Cari Customer',
-              style:
-                  textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: searchCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Ketik nama customer...',
-                prefixIcon: Icon(Icons.search_rounded),
+            Text('Detail Kompetitor', style: NativeFonts.subtitle()),
+            const Divider(),
+            _buildDetailRow('Customer', item.customer),
+            _buildDetailRow('Produk', item.produk),
+            _buildDetailRow('Harga', 'Rp ${_formatNumber(item.harga)}'),
+            _buildDetailRow('Qty', '${item.qty}'),
+            _buildDetailRow('Tanggal', item.tanggal),
+            _buildDetailRow('Sales', item.sales),
+            const SizedBox(height: 16),
+            Center(
+              child: ElevatedButton(
+                onPressed: () => Get.back(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: NativeColors.backgroundGray,
+                  foregroundColor: NativeColors.textDark,
+                ),
+                child: const Text('Tutup'),
               ),
-              onChanged: (val) {
-                filteredList.assignAll(controller.customerList.where(
-                    (c) => c.nama.toLowerCase().contains(val.toLowerCase())));
-              },
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: Obx(() => ListView.builder(
-                    itemCount: filteredList.length,
-                    itemBuilder: (context, idx) {
-                      final c = filteredList[idx];
-                      return ListTile(
-                        title: Text(c.nama,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle:
-                            Text('ID: ${c.idCust} • Daerah: ${c.daerah}'),
-                        trailing: const Icon(Icons.arrow_forward_ios_rounded,
-                            size: 16),
-                        onTap: () {
-                          controller.onCustomerChanged(c);
-                          Get.back();
-                        },
-                      );
-                    },
-                  )),
             ),
           ],
         ),
       ),
       isScrollControlled: true,
-      ignoreSafeArea: false,
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(label, style: NativeFonts.summaryText()),
+          ),
+          const Text(': '),
+          Expanded(
+            child: Text(
+              value,
+              style:
+                  NativeFonts.summaryText().copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -526,21 +346,93 @@ class CompetitorView extends GetView<CompetitorController> {
   }
 }
 
-/// Input formatter that limits numeric input to a maximum value.
-class _MaxValueInputFormatter extends TextInputFormatter {
-  final int maxValue;
+/// Stateful list with single-choice selection (bg_key highlight) for Competitor recap.
+class _CompetitorRecapList extends StatefulWidget {
+  final List<DataKompetitor> items;
+  final void Function(DataKompetitor item) onTap;
 
-  _MaxValueInputFormatter(this.maxValue);
+  const _CompetitorRecapList({required this.items, required this.onTap});
 
   @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) return newValue;
-    final intValue = int.tryParse(newValue.text);
-    if (intValue == null) return oldValue;
-    if (intValue > maxValue) return oldValue;
-    return newValue;
+  State<_CompetitorRecapList> createState() => _CompetitorRecapListState();
+}
+
+class _CompetitorRecapListState extends State<_CompetitorRecapList> {
+  int? _selectedIndex;
+
+  /// bg_key selection highlight color matching native selector.
+  static const Color _selectionHighlight = Color(0xFFE8F5E9);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: widget.items.length,
+      itemBuilder: (context, index) {
+        final item = widget.items[index];
+        final isSelected = _selectedIndex == index;
+
+        return GestureDetector(
+          onTap: () {
+            setState(() {
+              _selectedIndex = isSelected ? null : index;
+            });
+          },
+          onDoubleTap: () => widget.onTap(item),
+          child: Container(
+            color: isSelected
+                ? _selectionHighlight
+                : (index.isEven ? Colors.white : const Color(0xFFF5F5F5)),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 35,
+                  child: Text(
+                    '${index + 1}',
+                    textAlign: TextAlign.center,
+                    style: NativeFonts.summaryText(),
+                  ),
+                ),
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    item.customer,
+                    style: NativeFonts.summaryText(),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    item.produk,
+                    style: NativeFonts.summaryText(),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                SizedBox(
+                  width: 80,
+                  child: Text(
+                    item.harga.toString().replaceAllMapped(
+                          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+                          (match) => '${match[1]}.',
+                        ),
+                    textAlign: TextAlign.right,
+                    style: NativeFonts.summaryText(),
+                  ),
+                ),
+                SizedBox(
+                  width: 50,
+                  child: Text(
+                    '${item.qty}',
+                    textAlign: TextAlign.center,
+                    style: NativeFonts.summaryText(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }

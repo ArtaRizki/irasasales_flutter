@@ -1,374 +1,168 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../app/native_colors.dart';
+import '../shared/native_bordered_section.dart';
+import '../shared/native_toolbar.dart';
 import 'sync_controller.dart';
 
-/// View for the Sync module.
+/// View for the Sync/Transfer Data screen.
 ///
-/// Displays sync progress (current step name + completed/total), disables
-/// back navigation during sync via PopScope, and shows a summary
-/// of each step result when complete.
+/// Matches the native `activity_transfer.xml` layout with a toolbar titled
+/// "Transfer Data Pusat", date/nopol info row, and bordered sections grouping
+/// individual sync action buttons.
 ///
-/// Requirements: 18.3, 18.5, 18.7, 18.8
+/// Requirements: 10.1, 10.2, 10.3, 10.4, 10.5
 class SyncView extends GetView<SyncController> {
   const SyncView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      // Requirement 18.7: Disable navigation/back during sync
-      return PopScope(
-        canPop: !controller.isSyncing.value,
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Sinkronisasi'),
-            centerTitle: true,
-            automaticallyImplyLeading: !controller.isSyncing.value,
-          ),
-          body: _buildBody(context),
-        ),
-      );
-    });
-  }
+    return Scaffold(
+      body: Column(
+        children: [
+          const NativeToolbar(title: 'Transfer Data Pusat'),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // 50dp top margin
+                    const SizedBox(height: 50),
 
-  Widget _buildBody(BuildContext context) {
-    // Show error if no connectivity (Req 18.8)
-    if (controller.errorMessage.value.isNotEmpty && !controller.isSyncing.value) {
-      return _buildErrorState(context);
-    }
+                    // Date and Nopol row (Req 10.2)
+                    _buildDateNopolRow(),
 
-    // Show progress while syncing (Req 18.3)
-    if (controller.isSyncing.value) {
-      return _buildSyncProgress(context);
-    }
+                    const SizedBox(height: 16),
 
-    // Show summary after sync completes (Req 18.5)
-    if (controller.syncResults.isNotEmpty) {
-      return _buildSyncSummary(context);
-    }
+                    // "Sinkron Data" bordered section (Req 10.3)
+                    _buildSinkronDataSection(),
 
-    // Initial state — ready to sync
-    return _buildReadyState(context);
-  }
+                    // "Perubahan Versi" bordered section (Req 10.4)
+                    _buildPerubahanVersiSection(),
 
-  // ═══════════════════════════════════════════════════════════════
-  // READY STATE
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _buildReadyState(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.sync_rounded,
-              size: 80,
-              color: cs.primary,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Sinkronisasi Data',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Sinkronkan data master dan upload transaksi ke server.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: cs.outline,
-                  ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: controller.startFullSync,
-                icon: const Icon(Icons.sync),
-                label: const Text(
-                  'Mulai Sinkronisasi',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: cs.primary,
-                  foregroundColor: cs.onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                    const SizedBox(height: 20),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // ERROR STATE (Requirement 18.8)
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _buildErrorState(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.wifi_off_rounded,
-              size: 80,
-              color: cs.error,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Tidak Ada Koneksi',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: cs.error,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              controller.errorMessage.value,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: cs.outline,
-                  ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            OutlinedButton.icon(
-              onPressed: () {
-                controller.errorMessage.value = '';
-                controller.startFullSync();
-              },
-              icon: const Icon(Icons.refresh),
-              label: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // SYNC PROGRESS (Requirement 18.3)
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _buildSyncProgress(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final completed = controller.completedSteps.value;
-    final total = controller.totalSteps.value;
-    final progress = total > 0 ? completed / total : 0.0;
-
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Circular progress indicator with percentage
-          SizedBox(
-            width: 120,
-            height: 120,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CircularProgressIndicator(
-                  value: progress,
-                  strokeWidth: 8,
-                  backgroundColor: cs.surfaceContainerHighest,
-                  color: cs.primary,
-                ),
-                Text(
-                  '${(progress * 100).toInt()}%',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: cs.primary,
-                      ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
-
-          // Current step name
-          Text(
-            controller.currentStep.value,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-          const SizedBox(height: 8),
-
-          // Step count
-          Text(
-            '$completed / $total langkah selesai',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: cs.outline,
-                ),
-          ),
-          const SizedBox(height: 24),
-
-          // Linear progress bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: cs.surfaceContainerHighest,
-              color: cs.primary,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          Text(
-            'Jangan tutup aplikasi selama proses sinkronisasi.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: cs.outline,
-                ),
-            textAlign: TextAlign.center,
           ),
         ],
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  // SYNC SUMMARY (Requirement 18.5)
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _buildSyncSummary(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final results = controller.syncResults;
-    final successCount = results.where((r) => r['success'] == true).length;
-    final failCount = results.where((r) => r['success'] == false).length;
-
-    return Column(
-      children: [
-        // Summary header
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          color: failCount == 0
-              ? Colors.green.shade50
-              : Colors.orange.shade50,
-          child: Column(
-            children: [
-              Icon(
-                failCount == 0 ? Icons.check_circle : Icons.warning_rounded,
-                size: 48,
-                color: failCount == 0 ? Colors.green : Colors.orange,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Sinkronisasi Selesai',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '$successCount berhasil, $failCount gagal',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: cs.outline,
-                    ),
-              ),
-            ],
+  /// Date and vehicle plate number row at top, horizontally centered.
+  Widget _buildDateNopolRow() {
+    return Obx(() {
+      final tanggal = controller.tanggal;
+      final nopol = controller.nopol;
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            'Tanggal: $tanggal',
+            style: const TextStyle(
+              fontFamily: 'Roboto',
+              fontSize: 14,
+              color: NativeColors.textDark,
+            ),
           ),
-        ),
+          const SizedBox(width: 20),
+          Text(
+            'Nopol: $nopol',
+            style: const TextStyle(
+              fontFamily: 'Roboto',
+              fontSize: 14,
+              color: NativeColors.textDark,
+            ),
+          ),
+        ],
+      );
+    });
+  }
 
-        // Step results list
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(12),
-            itemCount: results.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final result = results[index];
-              final success = result['success'] as bool;
-              final step = result['step'] as String;
-              final count = result['count'] as int;
-              final error = result['error'] as String;
+  /// "Sinkron Data" bordered section with vertically stacked sync buttons.
+  Widget _buildSinkronDataSection() {
+    return NativeBorderedSection(
+      label: 'Sinkron Data',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildSyncButton('Sync Sales Order', controller.syncSalesOrder),
+          _buildSyncButton(
+              'Sync Customer Target', controller.syncCustomerTarget),
+          _buildSyncButton(
+              'Sync Customer Non Target', controller.syncCustomerNonTarget),
+          _buildSyncButton('Sync Kendaraan', controller.syncKendaraan),
+          _buildSyncButton('Sync Produk', controller.syncProduk),
+          _buildSyncButton('Sync Bank', controller.syncBank),
+          _buildSyncButton('Sync Kode Kota', controller.syncKodeKota),
+          _buildSyncButton('Sync User Login', controller.syncUserLogin),
+        ],
+      ),
+    );
+  }
 
-              return ListTile(
-                leading: Icon(
-                  success ? Icons.check_circle : Icons.error,
-                  color: success ? Colors.green : cs.error,
-                  size: 24,
-                ),
-                title: Text(
-                  step,
+  /// "Perubahan Versi" bordered section with update/execute buttons
+  /// and conditional promo sync buttons.
+  Widget _buildPerubahanVersiSection() {
+    return NativeBorderedSection(
+      label: 'Perubahan Versi',
+      child: Obx(() {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildSyncButton('Update Aplikasi', controller.updateAplikasi),
+            _buildSyncButton(
+                'Eksekusi Perintah', controller.eksekusiPerintah),
+            if (controller.showPromoSync.value) ...[
+              _buildSyncButton('Sync Promo', controller.syncPromo),
+              _buildSyncButton(
+                  'Sync Promo Detail', controller.syncPromoDetail),
+            ],
+          ],
+        );
+      }),
+    );
+  }
+
+  /// A single sync action button matching native styling.
+  Widget _buildSyncButton(String label, VoidCallback? onPressed) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Obx(() {
+        final isRunning = controller.runningSyncStep.value == label;
+        return ElevatedButton(
+          onPressed: controller.isSyncing.value ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 44),
+            backgroundColor: NativeColors.primary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          child: isRunning
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(
+                  label,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Roboto',
                     fontSize: 14,
                   ),
                 ),
-                subtitle: success
-                    ? (count > 0
-                        ? Text('$count record(s) synced',
-                            style: TextStyle(fontSize: 12, color: cs.outline))
-                        : null)
-                    : Text(
-                        error,
-                        style: TextStyle(fontSize: 12, color: cs.error),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                dense: true,
-              );
-            },
-          ),
-        ),
-
-        // Action buttons
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    controller.syncResults.clear();
-                    controller.errorMessage.value = '';
-                  },
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Sync Ulang'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () => Get.back(),
-                  icon: const Icon(Icons.done),
-                  label: const Text('Selesai'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: cs.primary,
-                    foregroundColor: cs.onPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        );
+      }),
     );
   }
 }

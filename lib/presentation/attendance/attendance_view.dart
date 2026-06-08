@@ -1,171 +1,81 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../app/native_colors.dart';
+import '../../app/native_fonts.dart';
+import '../shared/native_form_widgets.dart';
+import '../shared/native_toolbar.dart';
 import 'attendance_controller.dart';
 
-/// View for the Attendance module.
+/// View for the Attendance module matching native `activity_absensi.xml`.
 ///
-/// Displays current date, time, GPS coordinates with a loading state,
-/// a submit button (disabled when loading or GPS not captured),
-/// error messages for GPS timeout, and a success indicator after submission.
+/// Layout:
+/// - NativeToolbar titled "PENJUALAN"
+/// - Subtitle "Absensi" in green 25sp
+/// - RefreshIndicator wrapping the content
+/// - Vehicle plate spinner (120dp) + kilometer input (200dp, max 11 chars)
+/// - BBM switch + "Absen!" button horizontally centered
+/// - Photo area (300x300dp) + status text + "Upload foto" button
+/// - CircularProgressIndicator during loading
 ///
-/// Requirements: 1.1, 1.2, 1.4
+/// Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6
 class AttendanceView extends GetView<AttendanceController> {
   const AttendanceView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Absensi'),
-        centerTitle: true,
-      ),
-      body: Obx(() {
-        if (controller.isSubmitted.value) {
-          return _buildSuccessState(context, cs);
-        }
-        return _buildFormState(context, cs);
-      }),
-    );
-  }
+      body: SafeArea(
+        child: Column(
+          children: [
+            // ── Toolbar (Req 11.1) ─────────────────────────────────────
+            const NativeToolbar(title: 'PENJUALAN'),
 
-  Widget _buildFormState(BuildContext context, ColorScheme cs) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // ── Date & Time Card ────────────────────────────────────
-          _buildDateTimeCard(context, cs),
-          const SizedBox(height: 16),
-
-          // ── Location Card ──────────────────────────────────────
-          _buildLocationCard(context, cs),
-          const SizedBox(height: 16),
-
-          // ── Error Message ──────────────────────────────────────
-          Obx(() {
-            if (controller.errorMessage.isEmpty) {
-              return const SizedBox.shrink();
-            }
-            return Container(
-              padding: const EdgeInsets.all(12),
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: cs.errorContainer,
-                borderRadius: BorderRadius.circular(12),
+            // ── Subtitle (Req 11.1) ────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Absensi',
+                style: NativeFonts.subtitle(),
               ),
-              child: Row(
-                children: [
-                  Icon(Icons.error_outline, color: cs.error, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      controller.errorMessage.value,
-                      style: TextStyle(
-                        color: cs.onErrorContainer,
-                        fontSize: 13,
-                      ),
+            ),
+
+            // ── Content with pull-to-refresh (Req 11.2) ────────────────
+            Expanded(
+              child: Obx(() {
+                if (controller.isLoading.value) {
+                  // ── Loading indicator (Req 11.6) ───────────────────────
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: controller.captureLocation,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 8),
+                    child: Column(
+                      children: [
+                        // ── Vehicle plate + Kilometer row (Req 11.3) ──────
+                        _buildVehicleKilometerRow(),
+                        const SizedBox(height: 16),
+
+                        // ── BBM switch + Absen button row (Req 11.4) ──────
+                        _buildBbmAbsenRow(),
+                        const SizedBox(height: 16),
+
+                        // ── Photo area (Req 11.5) ─────────────────────────
+                        _buildPhotoArea(),
+                        const SizedBox(height: 16),
+
+                        // ── Error message ─────────────────────────────────
+                        _buildErrorMessage(),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            );
-          }),
-
-          // ── Retry button (when GPS failed) ─────────────────────
-          Obx(() {
-            if (controller.errorMessage.isNotEmpty &&
-                !controller.isLocationCaptured.value &&
-                !controller.isLoading.value) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: OutlinedButton.icon(
-                  onPressed: controller.captureLocation,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Coba Ulang GPS'),
-                ),
-              );
-            }
-            return const SizedBox.shrink();
-          }),
-
-          // ── Submit Button ──────────────────────────────────────
-          Obx(() => ElevatedButton.icon(
-                onPressed: _canSubmit() ? controller.submitAttendance : null,
-                icon: controller.isLoading.value
-                    ? SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: cs.onPrimary,
-                        ),
-                      )
-                    : const Icon(Icons.check_circle_outline),
-                label: Text(
-                  controller.isLoading.value ? 'Memproses...' : 'Submit Absensi',
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: cs.primary,
-                  foregroundColor: cs.onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              )),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDateTimeCard(BuildContext context, ColorScheme cs) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.calendar_today, color: cs.primary, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  'Tanggal & Waktu',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildInfoTile(
-                    context,
-                    label: 'Tanggal',
-                    value: controller.currentDate.value,
-                    icon: Icons.date_range,
-                  ),
-                ),
-                Expanded(
-                  child: _buildInfoTile(
-                    context,
-                    label: 'Waktu',
-                    value: controller.currentTime.value,
-                    icon: Icons.access_time,
-                  ),
-                ),
-              ],
+                );
+              }),
             ),
           ],
         ),
@@ -173,201 +83,125 @@ class AttendanceView extends GetView<AttendanceController> {
     );
   }
 
-  Widget _buildLocationCard(BuildContext context, ColorScheme cs) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.location_on, color: cs.primary, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  'Lokasi GPS',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const Spacer(),
-                if (controller.isLoading.value)
-                  SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: cs.primary,
-                    ),
-                  ),
-              ],
-            ),
-            const Divider(height: 24),
-            if (controller.isLoading.value && !controller.isLocationCaptured.value)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: Column(
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 12),
-                      Text('Menangkap lokasi GPS...'),
-                    ],
-                  ),
-                ),
-              )
-            else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildInfoTile(
-                      context,
-                      label: 'Latitude',
-                      value: controller.isLocationCaptured.value
-                          ? controller.latitude.value.toStringAsFixed(6)
-                          : '-',
-                      icon: Icons.north,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInfoTile(
-                      context,
-                      label: 'Longitude',
-                      value: controller.isLocationCaptured.value
-                          ? controller.longitude.value.toStringAsFixed(6)
-                          : '-',
-                      icon: Icons.east,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildInfoTile(
-                      context,
-                      label: 'Akurasi',
-                      value: controller.isLocationCaptured.value
-                          ? '${controller.accuracy.value.toStringAsFixed(1)} m'
-                          : '-',
-                      icon: Icons.gps_fixed,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInfoTile(
-                      context,
-                      label: 'Mock Location',
-                      value: controller.isMockLocation.value ? 'Ya' : 'Tidak',
-                      icon: Icons.security,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSuccessState(BuildContext context, ColorScheme cs) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: Colors.green.shade50,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.check_circle,
-                size: 64,
-                color: Colors.green.shade600,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Absensi Berhasil!',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green.shade700,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Data absensi telah disimpan.',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${controller.currentDate.value} ${controller.currentTime.value}',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-            ),
-            const SizedBox(height: 32),
-            OutlinedButton.icon(
-              onPressed: () => Get.back(),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('Kembali'),
-              style: OutlinedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoTile(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required IconData icon,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  /// Vehicle plate spinner (120dp width, 90dp height) and
+  /// kilometer input (200dp width, max 11 chars) arranged horizontally.
+  Widget _buildVehicleKilometerRow() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: Colors.grey),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey.shade600,
-                  ),
-            ),
-          ],
+        // Vehicle plate spinner (Req 11.3)
+        SizedBox(
+          width: 120,
+          height: 90,
+          child: NativeSpinner<String>(
+            items: const [
+              DropdownMenuItem(value: '', child: Text('Nopol')),
+            ],
+            value: '',
+            onChanged: (_) {},
+            hint: 'Nopol',
+          ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: Theme.of(context)
-              .textTheme
-              .bodyLarge
-              ?.copyWith(fontWeight: FontWeight.w500),
+        const SizedBox(width: 8),
+        // Kilometer input (Req 11.3)
+        const NativeTextField(
+          width: 200,
+          maxLength: 11,
+          hint: 'Kilometer Kendaraan',
+          keyboardType: TextInputType.number,
         ),
       ],
     );
   }
 
-  bool _canSubmit() {
-    return !controller.isLoading.value && controller.isLocationCaptured.value;
+  /// BBM switch toggle and "Absen!" button with white text,
+  /// arranged horizontally and centered.
+  Widget _buildBbmAbsenRow() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // BBM switch (Req 11.4)
+        const NativeSwitch(
+          value: false,
+          label: 'BBM',
+        ),
+        const SizedBox(width: 16),
+        // Absen! button (Req 11.4)
+        ElevatedButton(
+          onPressed: controller.submitAttendance,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: NativeColors.primary,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text(
+            'Absen!',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Photo area: 300dp x 300dp Image widget, status text, and upload button.
+  Widget _buildPhotoArea() {
+    return Column(
+      children: [
+        // Photo container (Req 11.5)
+        Container(
+          width: 300,
+          height: 300,
+          decoration: BoxDecoration(
+            border: Border.all(color: NativeColors.hintGray),
+            color: Colors.grey.shade200,
+          ),
+          child: const Center(
+            child: Icon(
+              Icons.photo_camera,
+              size: 64,
+              color: NativeColors.hintGray,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Status text (Req 11.5)
+        const Text(
+          'Status Absen Foto',
+          style: TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: 14,
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Upload foto button (Req 11.5)
+        ElevatedButton(
+          onPressed: () {},
+          style: ElevatedButton.styleFrom(
+            backgroundColor: NativeColors.primary,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Upload foto'),
+        ),
+      ],
+    );
+  }
+
+  /// Displays error message if present.
+  Widget _buildErrorMessage() {
+    return Obx(() {
+      if (controller.errorMessage.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          controller.errorMessage.value,
+          style: const TextStyle(
+            color: Colors.red,
+            fontSize: 13,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      );
+    });
   }
 }

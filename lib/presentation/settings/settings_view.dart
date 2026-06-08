@@ -1,80 +1,68 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../shared/native_bordered_section.dart';
+import '../shared/native_form_widgets.dart';
+import '../shared/native_toolbar.dart';
 import 'settings_controller.dart';
 
 /// View for the Settings module.
 ///
-/// Displays current server address, port, and device ID fields.
-/// Validates input and persists changes via the controller.
+/// Displays the native-style settings screen with NativeToolbar titled
+/// "Setting Program", toggle switches in paired rows inside bordered sections,
+/// phone number config, biaya config, and kelilingan config.
 ///
-/// Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6
+/// Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 14.1, 14.2
 class SettingsView extends GetView<SettingsController> {
   const SettingsView({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pengaturan'),
-        centerTitle: true,
-      ),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
         }
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── Server Connection Card ───────────────────────────────
-              _buildConnectionCard(context),
-              const SizedBox(height: 16),
+              // ── NativeToolbar ─────────────────────────────────────
+              const NativeToolbar(title: 'Setting Program'),
+              const SizedBox(height: 50),
 
-              // ── Device Info Card ────────────────────────────────────
-              _buildDeviceCard(context),
-              const SizedBox(height: 24),
+              // ── Konfigurasi Umum ─────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: _buildKonfigurasiUmum(),
+              ),
 
-              // ── Error message ───────────────────────────────────────
-              Obx(() {
-                if (controller.errorMessage.value.isEmpty) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          color: Theme.of(context).colorScheme.error,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            controller.errorMessage.value,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onErrorContainer,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
+              // ── Konfigurasi No HP ────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: _buildKonfigurasiNoHp(),
+              ),
 
-              // ── Save button ─────────────────────────────────────────
-              _buildSaveButton(context),
+              // ── Konfigurasi Buka Simpan Permanen Biaya ───────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: _buildKonfigurasibiaya(),
+              ),
+
+              // ── Konfigurasi Kelilingan ───────────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: _buildKonfigurasiKelilingan(),
+              ),
+
+              // ── Konfigurasi Koneksi Server ───────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: _buildKonfigurasiKoneksi(),
+              ),
+
+              const SizedBox(height: 20),
             ],
           ),
         );
@@ -83,192 +71,571 @@ class SettingsView extends GetView<SettingsController> {
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // CONNECTION CARD (Requirements 19.1, 19.3, 19.4)
+  // KONFIGURASI UMUM - Switch toggles in paired rows
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _buildConnectionCard(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.dns_outlined, color: cs.primary, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  'Koneksi Server',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
+  Widget _buildKonfigurasiUmum() {
+    return NativeBorderedSection(
+      label: 'Konfigurasi Umum',
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 4),
+          const Center(
+            child: Text(
+              'Konfigurasi Umum',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Roboto',
+              ),
             ),
-            const Divider(height: 24),
+          ),
+          const SizedBox(height: 10),
+          _buildSwitchRow(
+            'Tanggal Test',
+            controller.swTanggalTest,
+            'sw_test',
+            'Cetak SO',
+            controller.swCetakSo,
+            'sw_printSo',
+          ),
+          _buildSwitchRow(
+            'Lokasi Listener',
+            controller.swLokasiListener,
+            'sw_lokasi',
+            'Cetak Nota',
+            controller.swCetakNota,
+            'sw_printNota',
+          ),
+          _buildSwitchRow(
+            'Tampil Tagihan',
+            controller.swTampilTagihan,
+            'sw_tampilTagihan',
+            'Cetak Setoran',
+            controller.swCetakSetoran,
+            'sw_printSetor',
+          ),
+          _buildSwitchRow(
+            'Tampil Nota',
+            controller.swTampilNota,
+            'sw_tampilNota',
+            'Cetak Nota\nharus Bayar',
+            controller.swCetakNotaHarusBayar,
+            'sw_printNotaHarusBayar',
+          ),
+          _buildSwitchRow(
+            'Tampil SO',
+            controller.swTampilSo,
+            'sw_tampilSo',
+            'Cetak PKB',
+            controller.swCetakPkb,
+            'sw_printPkb',
+          ),
+          _buildSwitchRow(
+            'API Dev',
+            controller.swApiDev,
+            'sw_apiDev',
+            'Tes Barang\nTurun',
+            controller.swTesBarangTurun,
+            'sw_tesBarangturun',
+          ),
+          _buildSwitchRow(
+            'Lock Barang',
+            controller.swLockBarang,
+            'sw_tesLockbarang',
+            'Histori Poin',
+            controller.swHistoriPoin,
+            'sw_historiPoin',
+          ),
+          _buildSwitchRow(
+            'Tampil\nMinta Muat',
+            controller.swTampilMintaMuat,
+            'sw_tampilMintamuat',
+            'Cetak\nTagihan',
+            controller.swCetakTagihan,
+            'sw_printTagihSelisih',
+          ),
+          _buildSwitchRow(
+            'Main Server',
+            controller.swMainServer,
+            'sw_mainServerSetting',
+            'Cetak\nKompetitor',
+            controller.swCetakKompetitor,
+            'sw_printKompetitor',
+          ),
+          _buildSwitchRow(
+            'Sampel Mkt',
+            controller.swSampelMkt,
+            'sw_sampelMkt',
+            'Cetak\nDenominasi',
+            controller.swCetakDenominasi,
+            'sw_printDenominasi',
+          ),
+          // PKB NT alone on its row
+          _buildSingleSwitchRow(
+            'PKB NT',
+            controller.swPkbNt,
+            'sw_pkbNt',
+          ),
+        ],
+      ),
+    );
+  }
 
-            // Server Address field
-            _buildTextField(
-              context,
-              label: 'Alamat Server',
-              hint: 'Contoh: 192.168.1.1 atau server.domain.com',
-              icon: Icons.language,
-              value: controller.serverAddress.value,
-              errorText: controller.addressError.value,
-              onChanged: (value) {
-                controller.serverAddress.value = value;
-                controller.addressError.value = '';
-              },
-            ),
-            const SizedBox(height: 16),
+  /// Builds a row with two label-switch pairs arranged horizontally.
+  Widget _buildSwitchRow(
+    String label1,
+    RxBool value1,
+    String key1,
+    String label2,
+    RxBool value2,
+    String key2,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 10),
+      child: Row(
+        children: [
+          // First pair
+          Expanded(
+            child: Obx(() => Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$label1 :',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontFamily: 'Roboto',
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      value: value1.value,
+                      onChanged: (_) =>
+                          controller.toggleSwitch(key1, value1),
+                      activeTrackColor: const Color(0xFF008577),
+                      thumbColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.selected)) {
+                          return Colors.white;
+                        }
+                        return null;
+                      }),
+                    ),
+                  ],
+                )),
+          ),
+          // Second pair
+          Expanded(
+            child: Obx(() => Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$label2 :',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontFamily: 'Roboto',
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      value: value2.value,
+                      onChanged: (_) =>
+                          controller.toggleSwitch(key2, value2),
+                      activeTrackColor: const Color(0xFF008577),
+                      thumbColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.selected)) {
+                          return Colors.white;
+                        }
+                        return null;
+                      }),
+                    ),
+                  ],
+                )),
+          ),
+        ],
+      ),
+    );
+  }
 
-            // Port field
-            _buildTextField(
-              context,
-              label: 'Port',
-              hint: 'Contoh: 8080 (1–65535)',
-              icon: Icons.numbers,
-              value: controller.serverPort.value,
-              errorText: controller.portError.value,
-              keyboardType: TextInputType.number,
-              onChanged: (value) {
-                controller.serverPort.value = value;
-                controller.portError.value = '';
-              },
-            ),
-          ],
-        ),
+  /// Builds a row with a single label-switch pair (for odd entries like PKB NT).
+  Widget _buildSingleSwitchRow(
+    String label,
+    RxBool value,
+    String key,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Obx(() => Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$label :',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontFamily: 'Roboto',
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      value: value.value,
+                      onChanged: (_) =>
+                          controller.toggleSwitch(key, value),
+                      activeTrackColor: const Color(0xFF008577),
+                      thumbColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.selected)) {
+                          return Colors.white;
+                        }
+                        return null;
+                      }),
+                    ),
+                  ],
+                )),
+          ),
+          const Expanded(child: SizedBox()),
+        ],
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // DEVICE CARD (Requirement 19.1)
+  // KONFIGURASI NO HP
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _buildDeviceCard(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.phone_android, color: cs.primary, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  'Perangkat',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+  Widget _buildKonfigurasiNoHp() {
+    return NativeBorderedSection(
+      label: 'Konfigurasi No HP',
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          const Text(
+            'Konfigurasi No HP',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 15),
+                child: Text(
+                  'No HP :',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Roboto',
+                  ),
                 ),
-              ],
+              ),
+              const SizedBox(width: 12),
+              NativeTextField(
+                width: 230,
+                hint: '',
+                maxLength: 12,
+                keyboardType: TextInputType.number,
+                controller: TextEditingController(text: controller.noHp.value),
+                onChanged: (val) => controller.noHp.value = val,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: NativeButton(
+              text: 'Simpan No HP',
+              width: 200,
+              height: 50,
+              onPressed: controller.saveNoHp,
             ),
-            const Divider(height: 24),
-
-            // Device ID field
-            _buildTextField(
-              context,
-              label: 'ID Perangkat (No HP)',
-              hint: 'Masukkan nomor HP / ID perangkat',
-              icon: Icons.badge_outlined,
-              value: controller.deviceId.value,
-              onChanged: (value) {
-                controller.deviceId.value = value;
-              },
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // SAVE BUTTON (Requirements 19.2, 19.5)
+  // KONFIGURASI BUKA SIMPAN PERMANEN BIAYA
   // ═══════════════════════════════════════════════════════════════
 
-  Widget _buildSaveButton(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+  Widget _buildKonfigurasibiaya() {
+    return NativeBorderedSection(
+      label: 'Konfigurasi Buka Simpan Permanen Biaya',
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          const Text(
+            'Konfigurasi Buka Simpan Permanen Biaya',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Roboto',
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 15),
+                child: Text(
+                  'Tanggal :',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              NativeTextField(
+                width: 230,
+                hint: '',
+                maxLength: 12,
+                keyboardType: TextInputType.number,
+                controller:
+                    TextEditingController(text: controller.tanggalBiaya.value),
+                onChanged: (val) => controller.tanggalBiaya.value = val,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: NativeButton(
+              text: 'Buka Kunci Biaya',
+              width: 200,
+              height: 50,
+              onPressed: controller.bukaKunciBiaya,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-    return Obx(() => ElevatedButton.icon(
-          onPressed: controller.isSaving.value ? null : _onSave,
-          icon: controller.isSaving.value
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: cs.onPrimary,
+  // ═══════════════════════════════════════════════════════════════
+  // KONFIGURASI KELILINGAN
+  // ═══════════════════════════════════════════════════════════════
+
+  Widget _buildKonfigurasiKelilingan() {
+    return NativeBorderedSection(
+      label: 'Konfigurasi Kelilingan',
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          const Text(
+            'Konfigurasi Kelilingan',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 15),
+                child: Text(
+                  'Kelilingan :',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              NativeTextField(
+                width: 230,
+                hint: '',
+                maxLength: 4,
+                controller:
+                    TextEditingController(text: controller.kelilingan.value),
+                onChanged: (val) => controller.kelilingan.value = val,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 15),
+                child: Text(
+                  'Cabang :',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 25),
+              Expanded(
+                child: NativeTextField(
+                  hint: '',
+                  controller:
+                      TextEditingController(text: controller.cabang.value),
+                  onChanged: (val) => controller.cabang.value = val,
+                ),
+              ),
+              const SizedBox(width: 15),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // KONFIGURASI KONEKSI SERVER
+  // ═══════════════════════════════════════════════════════════════
+
+  Widget _buildKonfigurasiKoneksi() {
+    return NativeBorderedSection(
+      label: 'Konfigurasi Koneksi Server',
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          const Text(
+            'Konfigurasi Koneksi Server',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 15),
+                child: Text(
+                  'IP Address :',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              NativeTextField(
+                width: 230,
+                hint: 'contoh: 192.168.1.1',
+                controller: TextEditingController(
+                    text: controller.serverAddress.value),
+                onChanged: (val) => controller.serverAddress.value = val,
+              ),
+            ],
+          ),
+          Obx(() => controller.addressError.value.isNotEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 15, top: 4),
+                  child: Text(
+                    controller.addressError.value,
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 12,
+                      fontFamily: 'Roboto',
+                    ),
                   ),
                 )
-              : const Icon(Icons.save),
-          label: Text(
-            controller.isSaving.value ? 'Menyimpan...' : 'Simpan Pengaturan',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              : const SizedBox.shrink()),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 15),
+                child: Text(
+                  'Port :',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              NativeTextField(
+                width: 230,
+                hint: 'contoh: 10103',
+                maxLength: 5,
+                keyboardType: TextInputType.number,
+                controller:
+                    TextEditingController(text: controller.serverPort.value),
+                onChanged: (val) => controller.serverPort.value = val,
+              ),
+            ],
           ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: cs.primary,
-            foregroundColor: cs.onPrimary,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+          Obx(() => controller.portError.value.isNotEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 15, top: 4),
+                  child: Text(
+                    controller.portError.value,
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 12,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink()),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 15),
+                child: Text(
+                  'No HP :',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              NativeTextField(
+                width: 230,
+                hint: '',
+                maxLength: 12,
+                keyboardType: TextInputType.number,
+                controller:
+                    TextEditingController(text: controller.deviceId.value),
+                onChanged: (val) => controller.deviceId.value = val,
+              ),
+            ],
           ),
-        ));
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // HELPERS
-  // ═══════════════════════════════════════════════════════════════
-
-  Widget _buildTextField(
-    BuildContext context, {
-    required String label,
-    required String hint,
-    required IconData icon,
-    required String value,
-    required ValueChanged<String> onChanged,
-    String errorText = '',
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return TextFormField(
-      initialValue: value,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        errorText: errorText.isNotEmpty ? errorText : null,
+          Obx(() => controller.errorMessage.value.isNotEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 15, top: 8),
+                  child: Text(
+                    controller.errorMessage.value,
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 12,
+                      fontFamily: 'Roboto',
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink()),
+          const SizedBox(height: 16),
+          Center(
+            child: Obx(() => NativeButton(
+                  text: controller.isSaving.value
+                      ? 'Menyimpan...'
+                      : 'Simpan Koneksi',
+                  width: 200,
+                  height: 50,
+                  onPressed: controller.isSaving.value
+                      ? null
+                      : controller.saveAndNavigateToLogin,
+                )),
+          ),
+        ],
       ),
-      keyboardType: keyboardType,
-      onChanged: onChanged,
     );
-  }
-
-  Future<void> _onSave() async {
-    final success = await controller.saveSettings();
-    if (success) {
-      Get.snackbar(
-        'Berhasil',
-        'Pengaturan berhasil disimpan',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green.shade50,
-        colorText: Colors.green.shade700,
-        duration: const Duration(seconds: 2),
-      );
-    }
   }
 }

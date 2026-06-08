@@ -119,7 +119,7 @@ class TargetView extends GetView<TargetController> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<int>(
-                    value: tempMonth,
+                    initialValue: tempMonth,
                     decoration: const InputDecoration(labelText: 'Bulan'),
                     items: List.generate(12, (i) {
                       final m = i + 1;
@@ -134,7 +134,7 @@ class TargetView extends GetView<TargetController> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
-                    value: tempYear,
+                    initialValue: tempYear,
                     decoration: const InputDecoration(labelText: 'Tahun'),
                     items: List.generate(5, (i) {
                       final y = DateTime.now().year - 2 + i;

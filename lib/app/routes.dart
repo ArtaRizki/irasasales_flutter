@@ -1,4 +1,6 @@
 import 'package:get/get.dart';
+import '../presentation/splash/splash_binding.dart';
+import '../presentation/splash/splash_view.dart';
 import '../presentation/login/login_binding.dart';
 import '../presentation/login/login_view.dart';
 import '../presentation/dashboard/dashboard_binding.dart';
@@ -54,6 +56,7 @@ import '../presentation/update/update_view.dart';
 
 /// Named routes for the app.
 class AppRoutes {
+  static const String splash = '/';
   static const String login = '/login';
   static const String dashboard = '/dashboard';
   static const String rekapSalesOrder = '/rekap-so';
@@ -85,6 +88,13 @@ class AppRoutes {
 /// GetX page configuration.
 class AppPages {
   static final pages = [
+    GetPage(
+      name: AppRoutes.splash,
+      page: () => const SplashView(),
+      binding: SplashBinding(),
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
     GetPage(
       name: AppRoutes.login,
       page: () => const LoginView(),

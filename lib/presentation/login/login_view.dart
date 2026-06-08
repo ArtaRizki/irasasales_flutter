@@ -1,58 +1,27 @@
-import 'dart:ui';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'auth_controller.dart';
+import '../../app/native_colors.dart';
+import '../../app/native_fonts.dart';
 import '../../data/models/kelilingan_model.dart';
+import '../shared/native_bordered_section.dart';
+import '../shared/native_form_widgets.dart';
 
 class LoginView extends GetView<AuthController> {
   const LoginView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Scaffold(
       body: Stack(
         children: [
-          // ── Gradient background ────────────────────────────────
+          // ── Tiled logo background matching loginbackground.xml ──
           Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  cs.primary,
-                  cs.primary.withAlpha(200),
-                  cs.primaryContainer,
-                  cs.surface,
-                ],
-                stops: const [0.0, 0.3, 0.6, 1.0],
-              ),
-            ),
-          ),
-
-          // ── Decorative circles ─────────────────────────────────
-          Positioned(
-            top: -80,
-            right: -60,
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withAlpha(25),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -100,
-            left: -80,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withAlpha(15),
+            decoration: const BoxDecoration(
+              image: DecorationImage(
+                image: AssetImage('assets/images/logo.jpg'),
+                repeat: ImageRepeat.repeat,
               ),
             ),
           ),
@@ -61,112 +30,23 @@ class LoginView extends GetView<AuthController> {
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // ── Logo & branding ───────────────────────────
-                    _buildLogo(cs),
-                    const SizedBox(height: 40),
+                    // ── App name card with version ribbon ─────────
+                    _buildAppNameCard(),
+                    const SizedBox(height: 16),
 
-                    // ── Glass card ───────────────────────────────
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                        child: Container(
-                          padding: const EdgeInsets.all(28),
-                          decoration: BoxDecoration(
-                            color: cs.surface.withAlpha(200),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: Colors.white.withAlpha(30),
-                              width: 1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(30),
-                                blurRadius: 30,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'Masuk ke Akun',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall
-                                    ?.copyWith(fontWeight: FontWeight.bold),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 8),
-                              Obx(() => Text(
-                                    controller.syncStatus.value,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: cs.primary,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                    textAlign: TextAlign.center,
-                                  )),
-                              const SizedBox(height: 24),
+                    // ── Login card ───────────────────────────────
+                    _buildLoginCard(),
+                    const SizedBox(height: 16),
 
-                              // ── User dropdown ─────────────────
-                              _buildUserDropdown(context),
-                              const SizedBox(height: 16),
+                    // ── Ganti Koneksi switch ─────────────────────
+                    _buildConnectionSwitch(),
+                    const SizedBox(height: 16),
 
-                              // ── Password field ────────────────
-                              _buildPasswordField(context),
-                              const SizedBox(height: 12),
-
-                              // ── Offline toggle ────────────────
-                              _buildOfflineToggle(context),
-                              const SizedBox(height: 24),
-
-                              // ── Error message ─────────────────
-                              Obx(() {
-                                if (controller.errorMessage.isEmpty) {
-                                  return const SizedBox.shrink();
-                                }
-                                return Container(
-                                  padding: const EdgeInsets.all(12),
-                                  margin: const EdgeInsets.only(bottom: 16),
-                                  decoration: BoxDecoration(
-                                    color: cs.errorContainer,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.error_outline,
-                                          color: cs.error, size: 20),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          controller.errorMessage.value,
-                                          style: TextStyle(
-                                            color: cs.onErrorContainer,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }),
-
-                              // ── Login button ──────────────────
-                              _buildLoginButton(context),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
+                    // ── Error message ────────────────────────────
+                    _buildErrorMessage(),
                   ],
                 ),
               ),
@@ -181,17 +61,22 @@ class LoginView extends GetView<AuthController> {
               child: Center(
                 child: Card(
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
+                      borderRadius: BorderRadius.circular(8)),
                   child: Padding(
-                    padding: const EdgeInsets.all(32),
+                    padding: const EdgeInsets.all(24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(color: cs.primary),
+                        const CircularProgressIndicator(
+                          color: NativeColors.primary,
+                        ),
                         const SizedBox(height: 16),
                         Obx(() => Text(
                               controller.syncStatus.value,
-                              style: Theme.of(context).textTheme.bodyMedium,
+                              style: const TextStyle(
+                                fontFamily: 'Roboto',
+                                fontSize: 14,
+                              ),
                             )),
                       ],
                     ),
@@ -205,152 +90,202 @@ class LoginView extends GetView<AuthController> {
     );
   }
 
-  Widget _buildLogo(ColorScheme cs) {
-    return Column(
-      children: [
-        Container(
-          width: 90,
-          height: 90,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: cs.primary.withAlpha(60),
-                blurRadius: 30,
-                offset: const Offset(0, 10),
+  /// App name card: cardview_dark_background tint, Adamina 34sp white text,
+  /// 16dp margin, 8dp corner radius, with version ribbon at top-right.
+  Widget _buildAppNameCard() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Dark card with app title
+          Card(
+            color: const Color(0xFF1C1C1C), // cardview_dark_background
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            margin: EdgeInsets.zero,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+              child: Center(
+                child: Text(
+                  'IRASA SALES',
+                  style: NativeFonts.appTitle(),
+                ),
               ),
-            ],
+            ),
           ),
-          child: Icon(
-            Icons.storefront_rounded,
-            size: 48,
-            color: cs.primary,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'IRASA SALES',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-            letterSpacing: 3,
-            shadows: [
-              Shadow(
-                color: Colors.black.withAlpha(50),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+
+          // Version ribbon: 70x70dp positioned at top-right
+          Positioned(
+            top: -4,
+            right: -4,
+            child: SizedBox(
+              width: 70,
+              height: 70,
+              child: Stack(
+                children: [
+                  // Ribbon image
+                  Image.asset(
+                    'assets/images/ribbon.png',
+                    width: 70,
+                    height: 70,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                  // Version text rotated -315 degrees (= 45 degrees)
+                  Center(
+                    child: Transform.rotate(
+                      angle: -315 * math.pi / 180,
+                      child: const Text(
+                        'v1.0.0',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: NativeColors.versionGold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Mobile Sales Management',
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.white.withAlpha(200),
-            fontWeight: FontWeight.w400,
-            letterSpacing: 1.5,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildUserDropdown(BuildContext context) {
-    return Obx(() {
-      final userList = controller.users;
-      return DropdownButtonFormField<KelilinganModel>(
-        decoration: InputDecoration(
-          labelText: 'Pilih Sales',
-          prefixIcon: Icon(Icons.person_outline,
-              color: Theme.of(context).colorScheme.primary),
+  /// Login card: 270dp height, User spinner, Password field, Login button,
+  /// 20dp horizontal margin.
+  Widget _buildLoginCard() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Card(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
         ),
-        value: controller.selectedUser.value,
-        items: userList
-            .map((u) => DropdownMenuItem(
-                  value: u,
-                  child: Text(u.nama, overflow: TextOverflow.ellipsis),
-                ))
-            .toList(),
-        onChanged: controller.selectUser,
-        isExpanded: true,
+        elevation: 4,
+        child: SizedBox(
+          height: 270,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ── User spinner (NativeBorderedSection + NativeSpinner) ──
+                NativeBorderedSection(
+                  label: 'User',
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 4),
+                  child: Obx(() {
+                    final userList = controller.users;
+                    return NativeSpinner<KelilinganModel>(
+                      items: userList
+                          .map((u) => DropdownMenuItem(
+                                value: u,
+                                child: Text(u.nama,
+                                    overflow: TextOverflow.ellipsis),
+                              ))
+                          .toList(),
+                      value: controller.selectedUser.value,
+                      onChanged: controller.selectUser,
+                      hint: 'Pilih User',
+                    );
+                  }),
+                ),
+
+                const SizedBox(height: 8),
+
+                // ── Password field (NativeTextField with edittext_background) ──
+                NativeTextField(
+                  controller: controller.passwordController,
+                  label: 'Password',
+                  hint: 'Password',
+                  obscureText: true,
+                ),
+
+                const SizedBox(height: 16),
+
+                // ── Login button ──
+                Obx(() => SizedBox(
+                      height: 44,
+                      child: ElevatedButton(
+                        onPressed: controller.isLoading.value
+                            ? null
+                            : controller.login,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: NativeColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        child: const Text(
+                          'Login',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    )),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Ganti Koneksi" switch below login card.
+  Widget _buildConnectionSwitch() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Obx(() => NativeSwitch(
+            value: controller.isOffline.value,
+            onChanged: controller.toggleOffline,
+            label: 'Ganti Koneksi',
+          )),
+    );
+  }
+
+  /// Error message display.
+  Widget _buildErrorMessage() {
+    return Obx(() {
+      if (controller.errorMessage.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.red.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.red.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  controller.errorMessage.value,
+                  style: TextStyle(
+                    color: Colors.red.shade800,
+                    fontSize: 13,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     });
-  }
-
-  Widget _buildPasswordField(BuildContext context) {
-    return TextField(
-      controller: controller.passwordController,
-      obscureText: true,
-      decoration: InputDecoration(
-        labelText: 'Password',
-        prefixIcon: Icon(Icons.lock_outline,
-            color: Theme.of(context).colorScheme.primary),
-      ),
-      onSubmitted: (_) => controller.login(),
-    );
-  }
-
-  Widget _buildOfflineToggle(BuildContext context) {
-    return Obx(() => SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            'Mode Offline',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          subtitle: Text(
-            controller.isOffline.value
-                ? 'Login tanpa koneksi internet'
-                : 'Login dengan sinkronisasi data',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.grey,
-                ),
-          ),
-          value: controller.isOffline.value,
-          onChanged: controller.toggleOffline,
-          thumbColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.primary),
-          dense: true,
-        ));
-  }
-
-  Widget _buildLoginButton(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Obx(() => AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          height: 56,
-          child: ElevatedButton(
-            onPressed: controller.isLoading.value ? null : controller.login,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: cs.primary,
-              foregroundColor: cs.onPrimary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              elevation: 6,
-              shadowColor: cs.primary.withAlpha(100),
-            ),
-            child: controller.isLoading.value
-                ? SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: cs.onPrimary,
-                    ),
-                  )
-                : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.login_rounded, size: 22),
-                      SizedBox(width: 10),
-                      Text('MASUK',
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-          ),
-        ));
   }
 }

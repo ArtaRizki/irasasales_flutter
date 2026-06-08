@@ -209,7 +209,7 @@ class RouteTimeView extends GetView<RouteTimeController> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: controller.selectedVehicle.value.isEmpty
+              initialValue: controller.selectedVehicle.value.isEmpty
                   ? null
                   : controller.selectedVehicle.value,
               decoration: const InputDecoration(
@@ -267,7 +267,7 @@ class RouteTimeView extends GetView<RouteTimeController> {
 
             // ── Fuel Type ─────────────────────────────────────
             DropdownButtonFormField<String>(
-              value: controller.fuelType.value.isEmpty
+              initialValue: controller.fuelType.value.isEmpty
                   ? null
                   : controller.fuelType.value,
               decoration: const InputDecoration(
@@ -296,7 +296,7 @@ class RouteTimeView extends GetView<RouteTimeController> {
 
             // ── Payment Method ────────────────────────────────
             DropdownButtonFormField<String>(
-              value: controller.fuelPaymentMethod.value.isEmpty
+              initialValue: controller.fuelPaymentMethod.value.isEmpty
                   ? null
                   : controller.fuelPaymentMethod.value,
               decoration: const InputDecoration(
