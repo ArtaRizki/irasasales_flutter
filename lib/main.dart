@@ -3,12 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'app/routes.dart';
 import 'app/theme.dart';
+import 'data/local/database_helper.dart';
 import 'data/providers/api_provider.dart';
 import 'services/network_monitor.dart';
 import 'services/location_service.dart';
 import 'services/root_detector.dart';
 import 'services/crash_reporter.dart';
 import 'services/print_service.dart';
+import 'services/kunci_harga_service.dart';
+import 'services/lembar_kelilingan_service.dart';
+import 'services/diskon_akumulasi_service.dart';
+import 'services/promo_poin_service.dart';
+import 'services/promo_harga_sync_service.dart';
+import 'services/selisih_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +65,17 @@ Future<void> initServices() async {
 
   // 5. PrintService — lazy-initialized, only created when first used
   Get.lazyPut<PrintService>(() => PrintService(), fenix: true);
+
+  // 6. DatabaseHelper — register singleton for services that use Get.find<DatabaseHelper>()
+  Get.put<DatabaseHelper>(DatabaseHelper.instance, permanent: true);
+
+  // 7. Business services — lazy-initialized with fenix for recreation on navigation
+  Get.lazyPut<KunciHargaService>(() => KunciHargaService(), fenix: true);
+  Get.lazyPut<LembarKelilinganService>(() => LembarKelilinganService(), fenix: true);
+  Get.lazyPut<DiskonAkumulasiService>(() => DiskonAkumulasiService(), fenix: true);
+  Get.lazyPut<PromoPoinService>(() => PromoPoinService(), fenix: true);
+  Get.lazyPut<PromoHargaSyncService>(() => PromoHargaSyncService(), fenix: true);
+  Get.lazyPut<SelisihManager>(() => SelisihManager(), fenix: true);
 }
 
 class IrasaSalesApp extends StatelessWidget {

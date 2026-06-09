@@ -21,7 +21,7 @@ class RekapNotaController extends GetxController {
   var username = ''.obs;
   var salesCabang = ''.obs;
   var noKendaraan = ''.obs;
-  var apkVersion = '1.0.0'.obs;
+  var apkVersion = '5.0.5'.obs;
   var isAkumulasiActive = false.obs;
   var isLoading = false.obs;
 
@@ -39,13 +39,13 @@ class RekapNotaController extends GetxController {
 
       String salesName = '';
       String cabang = '';
-      String version = '1.0.0';
+      String version = '5.0.5';
       String vehicle = '';
 
       for (var row in res) {
         if (row['key'] == 'sales_name') salesName = row['value']?.toString() ?? '';
         if (row['key'] == 'sales_cabang') cabang = row['value']?.toString() ?? '';
-        if (row['key'] == 'versi_apk') version = row['value']?.toString() ?? '1.0.0';
+        if (row['key'] == 'versi_apk') version = row['value']?.toString() ?? '5.0.5';
         if (row['key'] == 'nokend') vehicle = row['value']?.toString() ?? '';
       }
 

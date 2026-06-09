@@ -3,10 +3,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../data/local/database_helper.dart';
 import '../../data/models/models.dart';
+import '../../services/kunci_harga_service.dart';
+import '../../services/diskon_akumulasi_service.dart';
+import '../../services/promo_poin_service.dart';
+import '../../services/promo_harga_sync_service.dart';
+import '../../services/crash_reporter.dart';
+import '../../services/crash_reporter_so_logging.dart';
+import 'mixins/diskon_status_mixin.dart';
+import 'mixins/offline_guard_mixin.dart';
+import 'payment_bottom_sheet_controller.dart';
+import 'widgets/payment_bottom_sheet.dart';
 import 'rekap_sales_order_controller.dart';
 
-class SalesOrderEntryController extends GetxController {
+class SalesOrderEntryController extends GetxController with OfflineGuardMixin, DiskonStatusMixin {
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
+
+  // ── Service references (wired via Get.find in onInit) ─────────
+  late final KunciHargaService _kunciHargaService;
+  // ignore: unused_field
+  late final DiskonAkumulasiService _diskonAkumulasiService;
+  // ignore: unused_field
+  late final PromoPoinService _promoPoinService;
+  // ignore: unused_field
+  late final PromoHargaSyncService _promoHargaSyncService;
+  late final CrashReporter _crashReporter;
+
+  // ── Feature flag: isFiturAkumulasiAktif from tb_setting ───────
+  var isFiturAkumulasiAktif = false.obs;
 
   // ── Observable session & arguments ───────────────────────────
   var selectedDate = ''.obs;
@@ -73,6 +96,14 @@ class SalesOrderEntryController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+
+    // Wire services via GetX dependency injection (Req 1.1, 4.6, 10.4)
+    _kunciHargaService = Get.find<KunciHargaService>();
+    _diskonAkumulasiService = Get.find<DiskonAkumulasiService>();
+    _promoPoinService = Get.find<PromoPoinService>();
+    _promoHargaSyncService = Get.find<PromoHargaSyncService>();
+    _crashReporter = Get.find<CrashReporter>();
+
     final args = Get.arguments as Map<String, dynamic>?;
     selectedDate.value = args?['tanggal'] ?? DateFormat('yyyy-MM-dd').format(DateTime.now());
     noKendaraan.value = args?['kendaraan'] ?? '';
@@ -84,6 +115,13 @@ class SalesOrderEntryController extends GetxController {
     }
 
     _loadSessionAndData();
+    initOfflineGuard();
+  }
+
+  @override
+  void onClose() {
+    disposeOfflineGuard();
+    super.onClose();
   }
 
   Future<void> _loadSessionAndData() async {
@@ -100,6 +138,12 @@ class SalesOrderEntryController extends GetxController {
       await loadDaerah();
       await loadProducts();
 
+      // Load feature flag isFiturAkumulasiAktif from tb_setting (Req 4.6, 8.5, 8.6)
+      await _loadFiturAkumulasiFlag();
+
+      // Check discount status on init (Req 8.1)
+      await initDiskonStatus(selectedDate.value);
+
       if (isEditMode.value) {
         await _loadExistingOrder();
       } else {
@@ -109,6 +153,25 @@ class SalesOrderEntryController extends GetxController {
       Get.log('Error _loadSessionAndData: $e');
     }
   }
+
+  /// Loads the isFiturAkumulasiAktif feature flag from tb_setting.
+  /// When false, the Diskon Akumulasi button is hidden regardless of
+  /// the isDiskonAkumulasiActive API check result. (Req 4.6)
+  Future<void> _loadFiturAkumulasiFlag() async {
+    try {
+      final flagValue = await _dbHelper.getSetting('fitur_akumulasi');
+      isFiturAkumulasiAktif.value = flagValue == '1' || flagValue == 'Aktif';
+    } catch (e) {
+      Get.log('Error loading fitur_akumulasi flag: $e');
+      isFiturAkumulasiAktif.value = false;
+    }
+  }
+
+  /// Whether the Diskon Akumulasi UI should be visible.
+  /// Both the API-driven [isDiskonAkumulasiActive] and the feature flag
+  /// [isFiturAkumulasiAktif] must be true. (Req 4.6, 8.5, 8.6)
+  bool get showDiskonAkumulasi =>
+      isDiskonAkumulasiActive.value && isFiturAkumulasiAktif.value;
 
   // ═══════════════════════════════════════════════════════════════
   // DATA LOADING
@@ -209,6 +272,11 @@ class SalesOrderEntryController extends GetxController {
     selectedCustomer.value = customer;
     loadCartItems();
     updateLivePricing();
+
+    // Fetch price locks for this customer (Req 1.1)
+    if (customer != null && canPerformOnlineOperation) {
+      _kunciHargaService.fetchKunciHarga(customer.idCust);
+    }
   }
 
   void onProductChanged(ProdukModel? product) {
@@ -620,11 +688,91 @@ class SalesOrderEntryController extends GetxController {
   // CHECKOUT & SAVE ORDER
   // ═══════════════════════════════════════════════════════════════
 
-  Future<void> saveSalesOrder(String caraBayar, String keterangan) async {
+  /// Opens the PaymentBottomSheet on checkout tap (Req 3.1).
+  ///
+  /// The sheet runs [validateDetailVsHeader] before enabling confirmation.
+  /// On confirm, calls [saveSalesOrder] with the chosen payment data.
+  Future<void> showCheckout() async {
     final cust = selectedCustomer.value;
     if (cust == null || cartItems.isEmpty) {
       Get.snackbar('Checkout Invalid', 'Silakan pilih customer dan isi keranjang.');
       return;
+    }
+
+    // Load bank list from tb_bank_cust for EDC/Transfer display (Req 3.4)
+    List<String> bankList = [];
+    try {
+      final db = await _dbHelper.database;
+      final bankRes = await db.query('tb_bank_cust', orderBy: 'nama');
+      bankList = bankRes.map((r) => r['nama']?.toString() ?? '').where((s) => s.isNotEmpty).toList();
+    } catch (e) {
+      Get.log('Error loading bank list: $e');
+    }
+
+    // Show payment bottom sheet with validation (Req 3.1, 3.3)
+    PaymentBottomSheet.show(
+      cartItems: cartItems.toList(),
+      orderHeaderBruto: totalBruto.value,
+      headerDiskon: discountAmount.value.toDouble(),
+      bankList: bankList,
+      transactionTotal: totalNetto.value,
+      onConfirm: () {
+        Get.back(); // Close bottom sheet
+        final paymentController = Get.find<PaymentBottomSheetController>();
+        final paymentData = paymentController.getPaymentData();
+        _saveOrderWithPayment(paymentData);
+      },
+      onDismiss: () {
+        Get.back(); // Close bottom sheet without saving (Req 3.7)
+      },
+    );
+  }
+
+  /// Saves the order with payment data from the PaymentBottomSheet.
+  /// Logs crash context before the database save (Req 10.4).
+  Future<void> _saveOrderWithPayment(Map<String, dynamic> paymentData) async {
+    final cust = selectedCustomer.value;
+    if (cust == null) return;
+
+    final caraBayar = paymentData['cara_bayar_1']?.toString() ?? 'Tunai';
+
+    // Log order context to CrashReporter BEFORE database save (Req 10.4)
+    try {
+      _crashReporter.logOrderContext(
+        cartItems: cartItems.toList(),
+        totalBarang: cartItems.length,
+        subTotal: totalBruto.value,
+        total: totalNetto.value,
+        metodeBayar: caraBayar,
+      );
+    } catch (_) {
+      // Swallow logging exceptions silently (Req 10.7)
+    }
+
+    await saveSalesOrder(caraBayar, '', paymentData: paymentData);
+  }
+
+  Future<void> saveSalesOrder(String caraBayar, String keterangan, {Map<String, dynamic>? paymentData}) async {
+    final cust = selectedCustomer.value;
+    if (cust == null || cartItems.isEmpty) {
+      Get.snackbar('Checkout Invalid', 'Silakan pilih customer dan isi keranjang.');
+      return;
+    }
+
+    // Log order context to CrashReporter BEFORE database save (Req 10.4)
+    // Only if not already logged via _saveOrderWithPayment
+    if (paymentData == null) {
+      try {
+        _crashReporter.logOrderContext(
+          cartItems: cartItems.toList(),
+          totalBarang: cartItems.length,
+          subTotal: totalBruto.value,
+          total: totalNetto.value,
+          metodeBayar: caraBayar,
+        );
+      } catch (_) {
+        // Swallow logging exceptions silently (Req 10.7)
+      }
     }
 
     try {
@@ -632,6 +780,10 @@ class SalesOrderEntryController extends GetxController {
       
       final dateStr = selectedDate.value;
       final nowStr = DateTime.now().toString();
+
+      // Extract payment details if provided (Req 3.6)
+      final bank = paymentData?['bank']?.toString() ?? '';
+      final bukti = paymentData?['bukti']?.toString() ?? '';
 
       // Check if order header exists
       final existingHeader = await db.query(
@@ -657,6 +809,8 @@ class SalesOrderEntryController extends GetxController {
             'totalpoin': totalPoin.value,
             'bruto': totalBruto.value,
             'keterangan': keterangan,
+            'bank': bank,
+            'bukti': bukti,
           },
           where: 'nonota = ?',
           whereArgs: [nonota.value],
@@ -681,6 +835,8 @@ class SalesOrderEntryController extends GetxController {
           'keterangan': keterangan,
           'sales': salesName.value,
           'cabang': salesCabang.value,
+          'bank': bank,
+          'bukti': bukti,
         });
       }
 

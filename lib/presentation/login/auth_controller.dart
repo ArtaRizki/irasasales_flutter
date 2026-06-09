@@ -36,7 +36,7 @@ class AuthController extends GetxController {
   String _tampilSetting = '';
   String _hpLokal = '';
   String _tanggal = '';
-  final String _versionHp = '1.0.0'; // Will be set from package info
+  final String _versionHp = '5.0.5'; // Will be set from package info
 
   @override
   void onInit() {
@@ -57,15 +57,17 @@ class AuthController extends GetxController {
   Future<void> _initSettings() async {
     isLoading.value = true;
     try {
-      // Read persisted settings
-      final ip = await _db.getSetting('ip');
-      if (ip.isNotEmpty && ip.contains(':')) {
-        final domain = ip.substring(0, ip.indexOf(':'));
-        final port = ip.substring(ip.lastIndexOf(':') + 1);
-        _api.setBaseUrl(domain, port);
+      // Configure API base URL from drv_prd/drv_dev (like native ApiClient.java)
+      final apiDevStatus = await _db.getSetting('api_dev');
+      final isDev = apiDevStatus == 'Aktif';
+      final urlKey = isDev ? 'drv_dev' : 'drv_prd';
+      final baseFromSetting = await _db.getSetting(urlKey);
+
+      if (baseFromSetting.isNotEmpty) {
+        _api.setBaseUrl(baseFromSetting);
       } else {
-        // Default server
-        _api.setBaseUrl('main.irasa.co.id', '10103');
+        // Fallback defaults matching native cekSettingUtama
+        _api.setBaseUrl(isDev ? 'http://dev.irasa.co.id' : 'http://api.irasa.co.id');
       }
 
       _hpLokal = await _db.getSetting('no_hp');

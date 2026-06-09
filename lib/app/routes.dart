@@ -53,6 +53,10 @@ import '../presentation/sync/sync_binding.dart';
 import '../presentation/sync/sync_view.dart';
 import '../presentation/update/update_binding.dart';
 import '../presentation/update/update_view.dart';
+import '../presentation/lembar_kelilingan/lembar_kelilingan_binding.dart';
+import '../presentation/lembar_kelilingan/lembar_kelilingan_view.dart';
+import '../presentation/selisih/selisih_binding.dart';
+import '../presentation/selisih/selisih_view.dart';
 
 /// Named routes for the app.
 class AppRoutes {
@@ -83,6 +87,8 @@ class AppRoutes {
   static const String routeTime = '/route-time';
   static const String sync = '/sync';
   static const String appUpdate = '/update';
+  static const String lembarKelilingan = '/lembar-kelilingan';
+  static const String selisih = '/selisih';
 }
 
 /// GetX page configuration.
@@ -274,6 +280,20 @@ class AppPages {
       name: AppRoutes.appUpdate,
       page: () => const UpdateView(),
       binding: UpdateBinding(),
+      transition: Transition.rightToLeftWithFade,
+      transitionDuration: const Duration(milliseconds: 400),
+    ),
+    GetPage(
+      name: AppRoutes.lembarKelilingan,
+      page: () => const LembarKelilinganView(),
+      binding: LembarKelilinganBinding(),
+      transition: Transition.rightToLeftWithFade,
+      transitionDuration: const Duration(milliseconds: 400),
+    ),
+    GetPage(
+      name: AppRoutes.selisih,
+      page: () => const SelisihView(),
+      binding: SelisihBinding(),
       transition: Transition.rightToLeftWithFade,
       transitionDuration: const Duration(milliseconds: 400),
     ),

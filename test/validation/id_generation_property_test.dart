@@ -135,7 +135,7 @@ void main() {
         final month = 1 + random.nextInt(12); // 1-12
         final sequence = 1 + random.nextInt(9999); // 1-9999
         final kelilingan = 'K${(random.nextInt(99) + 1).toString().padLeft(2, '0')}';
-        final kota = '${(random.nextInt(99) + 1).toString().padLeft(2, '0')}';
+        final kota = (random.nextInt(99) + 1).toString().padLeft(2, '0');
 
         final result = generatePkbNumber(year, month, sequence, kelilingan, kota);
 
@@ -150,7 +150,7 @@ void main() {
         final month = 1 + random.nextInt(12);
         final seq = 1 + random.nextInt(9999);
         final kel = 'K${random.nextInt(99).toString().padLeft(2, '0')}';
-        final kota = '${random.nextInt(99).toString().padLeft(2, '0')}';
+        final kota = random.nextInt(99).toString().padLeft(2, '0');
 
         final result = generatePkbNumber(year, month, seq, kel, kota);
         expect(result.startsWith('PKB'), isTrue);

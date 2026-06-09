@@ -27,7 +27,7 @@ class UpdateController extends GetxController {
 
   Future<void> _loadCurrentVersion() async {
     // TODO: Read actual version from package_info_plus
-    currentVersion.value = '1.0.0';
+    currentVersion.value = '5.0.5';
   }
 
   /// Check the server for a newer APK version.

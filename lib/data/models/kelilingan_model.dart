@@ -5,7 +5,6 @@ class KelilinganModel {
   final String tingkat;
   final String kel;
   final String initial;
-  final String noktp;
   final String nohp;
   final String cabang;
 
@@ -16,7 +15,6 @@ class KelilinganModel {
     this.tingkat = '',
     this.kel = '',
     this.initial = '',
-    this.noktp = '',
     this.nohp = '',
     this.cabang = '',
   });
@@ -29,7 +27,6 @@ class KelilinganModel {
       tingkat: json['tingkat']?.toString().trim() ?? '',
       kel: json['kel']?.toString().trim() ?? '',
       initial: json['initial']?.toString().trim() ?? '',
-      noktp: json['noktp']?.toString().trim() ?? '',
       nohp: json['nohp']?.toString().trim() ?? '',
       cabang: json['cabang']?.toString().trim() ?? '',
     );
@@ -42,7 +39,6 @@ class KelilinganModel {
         'tingkat': tingkat,
         'kel': kel,
         'initial': initial,
-        'noktp': noktp,
         'nohp': nohp,
         'cabang': cabang,
       };
@@ -55,7 +51,6 @@ class KelilinganModel {
       tingkat: map['tingkat']?.toString() ?? '',
       kel: map['kel']?.toString() ?? '',
       initial: map['initial']?.toString() ?? '',
-      noktp: map['noktp']?.toString() ?? '',
       nohp: map['nohp']?.toString() ?? '',
       cabang: map['cabang']?.toString() ?? '',
     );

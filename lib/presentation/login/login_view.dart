@@ -139,7 +139,7 @@ class LoginView extends GetView<AuthController> {
                     child: Transform.rotate(
                       angle: -315 * math.pi / 180,
                       child: const Text(
-                        'v1.0.0',
+                        'v5.0.5',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,

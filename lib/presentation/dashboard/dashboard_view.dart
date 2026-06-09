@@ -78,7 +78,7 @@ class DashboardView extends GetView<DashboardController> {
                     child: Transform.rotate(
                       angle: 0.785398, // 45 degrees (matching native -315 degrees)
                       child: const Text(
-                        'v1.0.0',
+                        'v5.0.5',
                         style: TextStyle(
                           color: NativeColors.versionGold,
                           fontSize: 10,

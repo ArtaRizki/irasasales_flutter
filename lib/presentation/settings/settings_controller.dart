@@ -76,46 +76,54 @@ class SettingsController extends GetxController {
   // ═══════════════════════════════════════════════════════════════
 
   /// Loads current settings from tb_setting table.
-  /// Fields: ip_address, port, no_hp, and all toggle switches.
+  /// Native app uses keys: ip (combined address:port), no_hp, and toggle values "Aktif"/"Mati".
   Future<void> loadSettings() async {
     isLoading.value = true;
     try {
-      serverAddress.value = await _dbHelper.getSetting('ip_address');
-      serverPort.value = await _dbHelper.getSetting('port');
+      // Native stores IP:port as combined string in "ip" key
+      final ipValue = await _dbHelper.getSetting('ip');
+      if (ipValue.contains(':')) {
+        final parts = ipValue.split(':');
+        serverAddress.value = parts[0];
+        serverPort.value = parts.length > 1 ? parts[1] : '';
+      } else {
+        serverAddress.value = ipValue;
+        serverPort.value = '';
+      }
       deviceId.value = await _dbHelper.getSetting('no_hp');
 
-      // Load toggle switches
-      swTanggalTest.value = (await _dbHelper.getSetting('sw_test')) == '1';
-      swCetakSo.value = (await _dbHelper.getSetting('sw_printSo')) == '1';
-      swLokasiListener.value = (await _dbHelper.getSetting('sw_lokasi')) == '1';
-      swCetakNota.value = (await _dbHelper.getSetting('sw_printNota')) == '1';
-      swTampilTagihan.value = (await _dbHelper.getSetting('sw_tampilTagihan')) == '1';
-      swCetakSetoran.value = (await _dbHelper.getSetting('sw_printSetor')) == '1';
-      swTampilNota.value = (await _dbHelper.getSetting('sw_tampilNota')) == '1';
-      swCetakNotaHarusBayar.value = (await _dbHelper.getSetting('sw_printNotaHarusBayar')) == '1';
-      swTampilSo.value = (await _dbHelper.getSetting('sw_tampilSo')) == '1';
-      swCetakPkb.value = (await _dbHelper.getSetting('sw_printPkb')) == '1';
-      swApiDev.value = (await _dbHelper.getSetting('sw_apiDev')) == '1';
-      swTesBarangTurun.value = (await _dbHelper.getSetting('sw_tesBarangturun')) == '1';
-      swLockBarang.value = (await _dbHelper.getSetting('sw_tesLockbarang')) == '1';
-      swHistoriPoin.value = (await _dbHelper.getSetting('sw_historiPoin')) == '1';
-      swTampilMintaMuat.value = (await _dbHelper.getSetting('sw_tampilMintamuat')) == '1';
-      swCetakTagihan.value = (await _dbHelper.getSetting('sw_printTagihSelisih')) == '1';
-      swMainServer.value = (await _dbHelper.getSetting('sw_mainServerSetting')) == '1';
-      swCetakKompetitor.value = (await _dbHelper.getSetting('sw_printKompetitor')) == '1';
-      swSampelMkt.value = (await _dbHelper.getSetting('sw_sampelMkt')) == '1';
-      swCetakDenominasi.value = (await _dbHelper.getSetting('sw_printDenominasi')) == '1';
-      swPkbNt.value = (await _dbHelper.getSetting('sw_pkbNt')) == '1';
+      // Load toggle switches — native uses "Aktif"/"Mati" values
+      swTanggalTest.value = (await _dbHelper.getSetting('test_mode')) == 'Aktif';
+      swCetakSo.value = (await _dbHelper.getSetting('print_so')) == 'Aktif';
+      swLokasiListener.value = (await _dbHelper.getSetting('lokasi_log')) == 'Aktif';
+      swCetakNota.value = (await _dbHelper.getSetting('print_nota')) == 'Aktif';
+      swTampilTagihan.value = (await _dbHelper.getSetting('tampil_tagihan')) == 'Aktif';
+      swCetakSetoran.value = (await _dbHelper.getSetting('print_setor')) == 'Aktif';
+      swTampilNota.value = (await _dbHelper.getSetting('tampil_nota')) == 'Aktif';
+      swCetakNotaHarusBayar.value = (await _dbHelper.getSetting('print_tagihan')) == 'Aktif';
+      swTampilSo.value = (await _dbHelper.getSetting('tampil_so')) == 'Aktif';
+      swCetakPkb.value = (await _dbHelper.getSetting('print_pkb')) == 'Aktif';
+      swApiDev.value = (await _dbHelper.getSetting('api_dev')) == 'Aktif';
+      swTesBarangTurun.value = (await _dbHelper.getSetting('test_barangturun')) == 'Aktif';
+      swLockBarang.value = (await _dbHelper.getSetting('test_lockbarang')) == 'Aktif';
+      swHistoriPoin.value = (await _dbHelper.getSetting('historipoin')) == 'Aktif';
+      swTampilMintaMuat.value = (await _dbHelper.getSetting('tampil_mintamuat')) == 'Aktif';
+      swCetakTagihan.value = (await _dbHelper.getSetting('print_tagih_selisih')) == 'Aktif';
+      swMainServer.value = (await _dbHelper.getSetting('tampil_setting')) == 'Aktif';
+      swCetakKompetitor.value = (await _dbHelper.getSetting('print_kompetitor')) == 'Aktif';
+      swSampelMkt.value = (await _dbHelper.getSetting('sampel_mkt')) == 'Aktif';
+      swCetakDenominasi.value = (await _dbHelper.getSetting('print_denominasi')) == 'Aktif';
+      swPkbNt.value = (await _dbHelper.getSetting('pkb_nt')) == 'Aktif';
 
       // Load other settings
       noHp.value = await _dbHelper.getSetting('no_hp');
-      tanggalBiaya.value = await _dbHelper.getSetting('tanggal_biaya');
-      kelilingan.value = await _dbHelper.getSetting('kelilingan');
+      tanggalBiaya.value = await _dbHelper.getSetting('tanggal_akses');
+      kelilingan.value = await _dbHelper.getSetting('kode_kelilingan');
       cabang.value = await _dbHelper.getSetting('cabang');
       dbIp.value = await _dbHelper.getSetting('ip');
       dbName.value = await _dbHelper.getSetting('db');
-      dbUser.value = await _dbHelper.getSetting('db_user');
-      dbPass.value = await _dbHelper.getSetting('db_pass');
+      dbUser.value = await _dbHelper.getSetting('DBUserName');
+      dbPass.value = await _dbHelper.getSetting('DBPassword');
     } catch (e) {
       Get.log('Error loading settings: $e');
     } finally {
@@ -124,10 +132,11 @@ class SettingsController extends GetxController {
   }
 
   /// Toggle a switch setting and persist to database.
+  /// Native app uses "Aktif"/"Mati" values.
   Future<void> toggleSwitch(String key, RxBool observable) async {
     observable.value = !observable.value;
     try {
-      await _dbHelper.setSetting(key, observable.value ? '1' : '0');
+      await _dbHelper.setSetting(key, observable.value ? 'Aktif' : 'Mati');
     } catch (e) {
       Get.log('Error saving switch $key: $e');
       observable.value = !observable.value; // revert on failure
@@ -163,7 +172,7 @@ class SettingsController extends GetxController {
   /// Save the kelilingan settings.
   Future<void> saveKelilingan() async {
     try {
-      await _dbHelper.setSetting('kelilingan', kelilingan.value);
+      await _dbHelper.setSetting('kode_kelilingan', kelilingan.value);
       await _dbHelper.setSetting('cabang', cabang.value);
     } catch (e) {
       Get.log('Error saving kelilingan: $e');
@@ -259,9 +268,9 @@ class SettingsController extends GetxController {
     isSaving.value = true;
 
     try {
-      // Persist to tb_setting (Requirement 19.2)
-      await _dbHelper.setSetting('ip_address', serverAddress.value);
-      await _dbHelper.setSetting('port', serverPort.value);
+      // Persist to tb_setting — native uses combined "ip" key as address:port
+      final combinedIp = '${serverAddress.value}:${serverPort.value}';
+      await _dbHelper.setSetting('ip', combinedIp);
       await _dbHelper.setSetting('no_hp', deviceId.value);
 
       // Also persist to SharedPreferences so splash can detect configured server

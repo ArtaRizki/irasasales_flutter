@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:get/get.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
@@ -5,7 +8,7 @@ import 'package:path/path.dart';
 /// Uses sqflite for raw SQL execution to maintain schema parity.
 class DatabaseHelper {
   static const String _dbName = 'PenjualanDB';
-  static const int _dbVersion = 1; // Fresh start for Flutter app
+  static const int _dbVersion = 3; // v3: extended tb_promo_poin with tgl_mulai, tgl_akhir, sisapromopoin
 
   static DatabaseHelper? _instance;
   static Database? _database;
@@ -23,8 +26,19 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDatabase() async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, _dbName);
+    // Default lokasi di direktori Download Android
+    const downloadDir = '/storage/emulated/0/Download';
+    try {
+      final dir = Directory(downloadDir);
+      if (!await dir.exists()) {
+        await dir.create(recursive: true);
+      }
+    } catch (e) {
+      // Permission denied or directory creation failed — log but proceed.
+      // openDatabase will throw a clearer error if the path is inaccessible.
+      Get.log('[DatabaseHelper] Cannot create download dir: $e');
+    }
+    final path = join(downloadDir, _dbName);
     return openDatabase(
       path,
       version: _dbVersion,
@@ -86,10 +100,25 @@ class DatabaseHelper {
     await db.execute(_createTableUbahkunjungDetail);
     await db.execute(_createTableSelisih);
     await db.execute(_createTableHadiah);
+
+    // ── Native feature gap tables (v2) ────────────────────────────
+    await db.execute(_createTableKunciHarga);
+    await db.execute(_createTableLembarKelilingan);
+    await db.execute(_createTablePromoHargaTrack);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Future migrations go here
+    if (oldVersion < 2) {
+      await db.execute(_createTableKunciHarga);
+      await db.execute(_createTableLembarKelilingan);
+      await db.execute(_createTablePromoHargaTrack);
+    }
+    if (oldVersion < 3) {
+      // Extend tb_promo_poin with start/end date and remaining quota columns
+      await db.execute('ALTER TABLE tb_promo_poin ADD COLUMN tgl_mulai VARCHAR DEFAULT \'\'');
+      await db.execute('ALTER TABLE tb_promo_poin ADD COLUMN tgl_akhir VARCHAR DEFAULT \'\'');
+      await db.execute('ALTER TABLE tb_promo_poin ADD COLUMN sisapromopoin INT DEFAULT 0');
+    }
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -173,7 +202,6 @@ class DatabaseHelper {
       tingkat VARCHAR DEFAULT '',
       kel VARCHAR DEFAULT '',
       initial VARCHAR DEFAULT '',
-      noktp VARCHAR DEFAULT '',
       nohp VARCHAR DEFAULT '',
       cabang VARCHAR DEFAULT ''
     )
@@ -235,14 +263,17 @@ class DatabaseHelper {
       idcust VARCHAR NOT NULL DEFAULT '',
       produk VARCHAR DEFAULT '',
       poin INT DEFAULT 0,
-      satuan INT DEFAULT 0
+      satuan INT DEFAULT 0,
+      tgl_mulai VARCHAR DEFAULT '',
+      tgl_akhir VARCHAR DEFAULT '',
+      sisapromopoin INT DEFAULT 0
     )
   ''';
 
   static const String _createTableSetting = '''
     CREATE TABLE IF NOT EXISTS tb_setting (
-      key VARCHAR NOT NULL DEFAULT '',
-      value VARCHAR DEFAULT ''
+      kode VARCHAR NOT NULL DEFAULT '',
+      nilai VARCHAR DEFAULT ''
     )
   ''';
 
@@ -823,6 +854,45 @@ class DatabaseHelper {
     )
   ''';
 
+  // ── Native feature gap tables (v2) ──────────────────────────────
+
+  static const String _createTableKunciHarga = '''
+    CREATE TABLE IF NOT EXISTS tb_kunci_harga (
+      id_cust VARCHAR NOT NULL DEFAULT '',
+      idprod VARCHAR NOT NULL DEFAULT '',
+      harga_kunci INT DEFAULT 0,
+      last_sync VARCHAR DEFAULT '',
+      PRIMARY KEY (id_cust, idprod)
+    )
+  ''';
+
+  static const String _createTableLembarKelilingan = '''
+    CREATE TABLE IF NOT EXISTS tb_lembar_kelilingan (
+      tanggal VARCHAR NOT NULL DEFAULT '',
+      nokend VARCHAR NOT NULL DEFAULT '',
+      idprod VARCHAR DEFAULT '',
+      id_cust VARCHAR DEFAULT '',
+      kategori VARCHAR DEFAULT '',
+      qty INT DEFAULT 0,
+      pcs INT DEFAULT 0,
+      nonota VARCHAR DEFAULT '',
+      matched INT DEFAULT 0,
+      last_sync VARCHAR DEFAULT ''
+    )
+  ''';
+
+  static const String _createTablePromoHargaTrack = '''
+    CREATE TABLE IF NOT EXISTS tb_promo_harga_track (
+      tanggal VARCHAR NOT NULL DEFAULT '',
+      id_cust VARCHAR NOT NULL DEFAULT '',
+      idprod VARCHAR NOT NULL DEFAULT '',
+      kelilingan VARCHAR NOT NULL DEFAULT '',
+      promo_qty INT DEFAULT 0,
+      nonota VARCHAR DEFAULT '',
+      last_sync VARCHAR DEFAULT ''
+    )
+  ''';
+
   // ═══════════════════════════════════════════════════════════════
   // CONVENIENCE METHODS
   // ═══════════════════════════════════════════════════════════════
@@ -832,28 +902,28 @@ class DatabaseHelper {
     final db = await database;
     final result = await db.query(
       'tb_setting',
-      columns: ['value'],
-      where: 'key = ?',
+      columns: ['nilai'],
+      where: 'kode = ?',
       whereArgs: [key],
     );
     if (result.isEmpty) return '';
-    return result.first['value']?.toString() ?? '';
+    return result.first['nilai']?.toString() ?? '';
   }
 
   Future<void> setSetting(String key, String value) async {
     final db = await database;
     final existing = await db.query(
       'tb_setting',
-      where: 'key = ?',
+      where: 'kode = ?',
       whereArgs: [key],
     );
     if (existing.isEmpty) {
-      await db.insert('tb_setting', {'key': key, 'value': value});
+      await db.insert('tb_setting', {'kode': key, 'nilai': value});
     } else {
       await db.update(
         'tb_setting',
-        {'value': value},
-        where: 'key = ?',
+        {'nilai': value},
+        where: 'kode = ?',
         whereArgs: [key],
       );
     }

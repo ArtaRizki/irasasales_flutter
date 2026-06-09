@@ -7,9 +7,10 @@ import '../models/models.dart';
 class ApiProvider {
   late Dio _dio;
 
-  /// Base URL is configured at login time from the SettingTable IP value.
+  /// Base URL is configured at login time from tb_setting drv_prd/drv_dev values.
+  /// If api_dev == "Aktif", uses drv_dev. Otherwise uses drv_prd.
   /// Default: the production Lumen server.
-  String _baseUrl = '';
+  String _baseUrl = 'http://api.irasa.co.id/';
 
   ApiProvider() {
     _dio = Dio(BaseOptions(
@@ -27,8 +28,15 @@ class ApiProvider {
   }
 
   /// Set the base URL dynamically (called after reading settings).
-  void setBaseUrl(String domain, String port) {
-    _baseUrl = 'http://$domain:$port/';
+  /// Accepts either a full URL (from drv_prd/drv_dev) or domain:port pair.
+  void setBaseUrl(String domainOrUrl, [String? port]) {
+    if (domainOrUrl.startsWith('http://') || domainOrUrl.startsWith('https://')) {
+      _baseUrl = domainOrUrl.endsWith('/') ? domainOrUrl : '$domainOrUrl/';
+    } else if (port != null && port.isNotEmpty) {
+      _baseUrl = 'http://$domainOrUrl:$port/';
+    } else {
+      _baseUrl = 'http://$domainOrUrl/';
+    }
     _dio.options.baseUrl = _baseUrl;
   }
 
@@ -191,6 +199,92 @@ class ApiProvider {
   }
 
   // ═══════════════════════════════════════════════════════════════
+  // KUNCI HARGA (PRICE LOCK) ENDPOINTS
+  // ═══════════════════════════════════════════════════════════════
+
+  /// GET salesapp/guest/customer/kunci-harga?id_cust={customerId}
+  Future<List<Map<String, dynamic>>?> getKunciHargaCust(String customerId) async {
+    try {
+      final response = await _dio.get(
+        'salesapp/guest/customer/kunci-harga',
+        queryParameters: {'id_cust': customerId},
+      );
+      if (response.data != null && response.data is List) {
+        return (response.data as List)
+            .map((j) => Map<String, dynamic>.from(j))
+            .toList();
+      }
+      return [];
+    } on DioException catch (e) {
+      _handleError('getKunciHargaCust', e);
+    }
+    return null;
+  }
+
+  /// POST salesapp/guest/customer/kunci-harga
+  Future<bool> postKunciHargaCust(
+      String customerId, String productId, int price) async {
+    try {
+      final response = await _dio.post(
+        'salesapp/guest/customer/kunci-harga',
+        data: {
+          'id_cust': customerId,
+          'idprod': productId,
+          'harga_kunci': price,
+        },
+      );
+      if (response.data != null && response.data is Map) {
+        return response.data['success'] == true;
+      }
+    } on DioException catch (e) {
+      _handleError('postKunciHargaCust', e);
+    }
+    return false;
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LEMBAR KELILINGAN (ROUTE SHEET) ENDPOINTS
+  // ═══════════════════════════════════════════════════════════════
+
+  /// GET salesapp/guest/lembar-kelilingan?tanggal={tanggal}&nokend={nokend}
+  Future<List<Map<String, dynamic>>> getListLembarKelilingan(
+      String tanggal, String noKendaraan) async {
+    try {
+      final response = await _dio.get(
+        'salesapp/guest/lembar-kelilingan',
+        queryParameters: {'tanggal': tanggal, 'nokend': noKendaraan},
+      );
+      if (response.data != null && response.data is List) {
+        return (response.data as List)
+            .map((j) => Map<String, dynamic>.from(j))
+            .toList();
+      }
+    } on DioException catch (e) {
+      _handleError('getListLembarKelilingan', e);
+    }
+    return [];
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // SELISIH / BARANG TURUN ENDPOINTS
+  // ═══════════════════════════════════════════════════════════════
+
+  /// GET salesapp/guest/barang-turun/detail?idprod={idprod}&nokend={nokend}
+  Future<Map<String, dynamic>?> ambilBarangTurunDetail(
+      String productId, String noKendaraan) async {
+    try {
+      final response = await _dio.get(
+        'salesapp/guest/barang-turun/detail',
+        queryParameters: {'idprod': productId, 'nokend': noKendaraan},
+      );
+      return response.data;
+    } on DioException catch (e) {
+      _handleError('ambilBarangTurunDetail', e);
+    }
+    return null;
+  }
+
+  // ═══════════════════════════════════════════════════════════════
   // SALES ORDER & DISK STATUS ENDPOINTS
   // ═══════════════════════════════════════════════════════════════
 
@@ -310,6 +404,25 @@ class ApiProvider {
       return response.data;
     } on DioException catch (e) {
       _handleError('syncOrder', e);
+    }
+    return null;
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // DISKON AKUMULASI ENDPOINTS
+  // ═══════════════════════════════════════════════════════════════
+
+  /// POST salesapp/guest/customer/hit-diskon-akumulasi
+  /// Fetches accumulated discount breakdown for a customer.
+  Future<Map<String, dynamic>?> hitDiskonAkumulasi(String customerId) async {
+    try {
+      final response = await _dio.post(
+        'salesapp/guest/customer/hit-diskon-akumulasi',
+        data: {'id_cust': customerId},
+      );
+      return response.data;
+    } on DioException catch (e) {
+      _handleError('hitDiskonAkumulasi', e);
     }
     return null;
   }
@@ -706,6 +819,24 @@ class ApiProvider {
       }
     } on DioException catch (e) {
       _handleError('getApkDownloadUrl', e);
+    }
+    return null;
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // PROMO POIN ENDPOINTS
+  // ═══════════════════════════════════════════════════════════════
+
+  /// GET salesapp/guest/sinkron/promopoin
+  /// Retrieves promo poin records from the server for local sync.
+  Future<List<dynamic>?> getPromoPoin() async {
+    try {
+      final response = await _dio.get('salesapp/guest/sinkron/promopoin');
+      if (response.data != null && response.data is List) {
+        return response.data as List<dynamic>;
+      }
+    } on DioException catch (e) {
+      _handleError('getPromoPoin', e);
     }
     return null;
   }

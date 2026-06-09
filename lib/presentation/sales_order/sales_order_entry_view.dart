@@ -266,53 +266,85 @@ class SalesOrderEntryView extends GetView<SalesOrderEntryController> {
         border: Border.all(color: NativeColors.primary, width: 1),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Obx(() => Row(
+      child: Obx(() => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Left column: Jml Item, Jml Poin
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Jml Item: ${controller.cartItems.length}',
-                      style: NativeFonts.summaryText(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Left column: Jml Item, Jml Poin
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Jml Item: ${controller.cartItems.length}',
+                          style: NativeFonts.summaryText(),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Jml Poin: ${controller.totalPoin.value}',
+                          style: NativeFonts.summaryText(),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Jml Poin: ${controller.totalPoin.value}',
-                      style: NativeFonts.summaryText(),
+                  ),
+                  // Right column: Subtotal, Diskon, Total
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Subtotal: ${rpFormat.format(controller.totalBruto.value)}',
+                          style: NativeFonts.summaryText(),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Diskon: ${rpFormat.format(controller.discountAmount.value)}',
+                          style: NativeFonts.summaryText(),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Total: ${rpFormat.format(controller.totalNetto.value)}',
+                          style: NativeFonts.summaryText().copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              // Right column: Subtotal, Diskon, Total
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Subtotal: ${rpFormat.format(controller.totalBruto.value)}',
-                      style: NativeFonts.summaryText(),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Diskon: ${rpFormat.format(controller.discountAmount.value)}',
-                      style: NativeFonts.summaryText(),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Total: ${rpFormat.format(controller.totalNetto.value)}',
-                      style: NativeFonts.summaryText().copyWith(
-                        fontWeight: FontWeight.bold,
+              // Diskon Akumulasi button (Req 4.6, 8.5, 8.6)
+              // Visible only when both isDiskonAkumulasiActive AND isFiturAkumulasiAktif are true
+              if (controller.showDiskonAkumulasi)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 32,
+                    child: ElevatedButton.icon(
+                      onPressed: controller.isOfflineMode.value
+                          ? null
+                          : () => _handleDiskonAkumulasi(),
+                      icon: const Icon(Icons.discount_rounded, size: 16),
+                      label: const Text('Diskon Akumulasi', style: TextStyle(fontSize: 12)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: NativeColors.accent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
             ],
           )),
     );
+  }
+
+  void _handleDiskonAkumulasi() {
+    // Invoke DiskonAkumulasiService via controller
+    Get.snackbar('Diskon Akumulasi', 'Memuat detail diskon akumulasi...');
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -328,7 +360,7 @@ class SalesOrderEntryView extends GetView<SalesOrderEntryController> {
           children: [
             _actionButton('Tambah', () => _showProductInputDialog()),
             const SizedBox(width: 4),
-            _actionButton('Simpan', () => _showSaveDialog()),
+            _actionButton('Simpan', () => controller.showCheckout()),
             const SizedBox(width: 4),
             _actionButton('Hapus', () => _handleDelete()),
             const SizedBox(width: 4),
@@ -360,55 +392,6 @@ class SalesOrderEntryView extends GetView<SalesOrderEntryController> {
 
   void _showProductInputDialog() {
     _showProductSearchSheet(Get.context!);
-  }
-
-  void _showSaveDialog() {
-    final noteController = TextEditingController();
-    var selectedPayment = '0'.obs;
-
-    Get.dialog(
-      AlertDialog(
-        title: const Text('Simpan Order'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<String>(
-              decoration: const InputDecoration(labelText: 'Cara Bayar'),
-              initialValue: '0',
-              items: const [
-                DropdownMenuItem(value: '0', child: Text('Tunai')),
-                DropdownMenuItem(value: '1', child: Text('Transfer')),
-                DropdownMenuItem(value: '2', child: Text('EDC/Debit')),
-                DropdownMenuItem(value: '3', child: Text('QRIS')),
-              ],
-              onChanged: (val) {
-                if (val != null) selectedPayment.value = val;
-              },
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: noteController,
-              decoration: const InputDecoration(labelText: 'Keterangan'),
-              maxLines: 2,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              controller.saveSalesOrder(
-                  selectedPayment.value, noteController.text);
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
   }
 
   void _handleDelete() {
